@@ -274,4 +274,13 @@ export class WatcherControl {
     this.stopping.add(mine.pid);
     process.kill(mine.pid, "SIGINT");
   }
+
+  /** The new configuration may have another output directory. Ends when the file being read ended. */
+  async restart(before: DetectConfig, now: DetectConfig): Promise<string | undefined> {
+    await this.stop(before);
+    while ((await this.own()).some((item) => item.output === before.output)) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    return this.start(now);
+  }
 }

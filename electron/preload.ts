@@ -10,6 +10,7 @@ const bridge: DesktopBridge = {
   close: () => ipcRenderer.invoke("monitor:close"),
   startWatcher: () => ipcRenderer.invoke("monitor:start-watcher"),
   stopWatcher: () => ipcRenderer.invoke("monitor:stop-watcher"),
+  restartWatcher: () => ipcRenderer.invoke("monitor:restart-watcher"),
   chooseWatcher: () => ipcRenderer.invoke("monitor:choose-watcher"),
   onSnapshot: (listener) => {
     const handler = (_event: unknown, snapshot: MonitorView) => listener(snapshot);

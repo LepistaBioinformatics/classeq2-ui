@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import type { MonitorView, NoticeView, OpenResult } from "../src/lib/detect/types";
-import { Follower, readConfig } from "./detect";
+import { Follower, readConfig, type DetectConfig } from "./detect";
 import { isWatcher, WatcherControl, type Started } from "./watcher";
 
 const ORIGIN = "app://classeq";
@@ -165,17 +165,19 @@ function handleMonitor() {
     return canceled ? null : open(config.path, filePaths[0]);
   });
   ipcMain.handle("monitor:close", stop);
-  ipcMain.handle("monitor:start-watcher", async () => {
+  /** The file may have changed since it was opened, and the watcher reads it as it is now. */
+  const startWith = async (begin: (before: DetectConfig, now: DetectConfig) => Promise<string | undefined>) => {
     if (!follower) return null;
-    // The file may have changed since it was opened, and the watcher reads it as it is now.
-    const { path: file, base } = follower.config;
-    const opened = await open(file, base);
-    if (!opened?.ok) return opened;
-    const error = await control.start(follower.config);
+    const before = follower.config;
+    const opened = await open(before.path, before.base);
+    if (!opened.ok) return opened;
+    const error = await begin(before, follower.config);
     if (error !== undefined) return { ok: false, error };
-    await look(follower);
+    if (follower) await look(follower);
     return lastOpen;
-  });
+  };
+  ipcMain.handle("monitor:start-watcher", () => startWith((_before, now) => control.start(now)));
+  ipcMain.handle("monitor:restart-watcher", () => startWith((before, now) => control.restart(before, now)));
   ipcMain.handle("monitor:stop-watcher", async () => {
     if (!follower) return null;
     await control.stop(follower.config);

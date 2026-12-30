@@ -1,5 +1,5 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -53,6 +53,7 @@ test("follows a run from before the first file, and opens its records", async ()
   for (const name of ["placed", "report.tsv", "files.tsv", "notices.jsonl", "state.json"]) {
     renameSync(at("later", name), at("output", name));
   }
+  utimesSync(at("output/state.json"), new Date(), new Date());
   const citri = page.getByTestId("target").first();
   await expect(citri).toContainText("184 of 160 reads", { timeout: 5000 });
   await expect(citri).toContainText("Found");
@@ -116,7 +117,7 @@ test("warns when the watcher is not installed, and finds it once it is", async (
   const page = await start("--config", at("detect.yaml"));
   await expect(page.getByTestId("watcher")).toContainText("cls-watcher was not found");
   await expect(page.getByRole("alert").first()).toContainText("cargo install classeq-watcher");
-  await expect(page.getByRole("button", { name: "Start" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
 
   addWatcher();
   await expect(page.getByTestId("watcher")).toContainText("Watcher stopped", { timeout: 5000 });
@@ -126,7 +127,7 @@ test("starts the watcher, asks at closing, and finds it again", async () => {
   addWatcher();
   let page = await start("--config", at("detect.yaml"));
   const watcher = () => page.getByTestId("watcher");
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(watcher()).toContainText("Watcher running");
   await expect(page.getByTestId("log")).toContainText("INFO Watching for files of reads", { timeout: 5000 });
 
@@ -141,6 +142,10 @@ test("starts the watcher, asks at closing, and finds it again", async () => {
 
   page = await start("--config", at("detect.yaml"));
   await expect(watcher()).toContainText("Watcher running");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Restart" }).click();
+  await expect(page.getByRole("button", { name: "Restart" })).toBeEnabled({ timeout: 8000 });
+  await expect(watcher()).toContainText("Watcher running");
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(watcher()).toContainText("Watcher stopped", { timeout: 5000 });
 });
@@ -150,9 +155,9 @@ test("shows why the watcher could not go on", async () => {
   const text = readFileSync(at("detect.yaml"), "utf8");
   writeFileSync(at("detect.yaml"), text.replace("database: xan-gyrb.cls", "database: nope.cls"));
   const page = await start("--config", at("detect.yaml"));
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByRole("alert").first()).toContainText("No such file or directory", { timeout: 5000 });
-  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
 });
 
 test("fits what is watched in the window, and goes back to it", async () => {
@@ -171,7 +176,10 @@ test("fits what is watched in the window, and goes back to it", async () => {
   }
   const top = page.getByRole("button", { name: "Back to the top" });
   await expect(top).toHaveCount(0);
-  await page.getByTestId("log").or(page.getByText("The log is shown")).scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "All files" }).click();
+  await expect(page.getByTestId("files")).toBeInViewport();
+  await page.getByRole("button", { name: "Log of the watcher" }).click();
+  await expect(page.getByText("The log is shown for a watcher started here")).toBeInViewport();
   await top.click();
   await expect(top).toHaveCount(0);
   await expect(page.getByTestId("watcher")).toBeInViewport();

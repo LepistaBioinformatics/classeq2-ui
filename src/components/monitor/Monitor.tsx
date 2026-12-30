@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { HiArrowUp, HiCheckCircle, HiPlay, HiStop } from "react-icons/hi";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { HiArrowDown, HiArrowUp, HiCheckCircle, HiPlay, HiRefresh, HiSearch, HiStop } from "react-icons/hi";
+import type { IconType } from "react-icons";
 import { useI18n } from "@/i18n";
 import { NAMES, nextSort, type Sort } from "@/lib/sort";
 import { SortHeader } from "../SortHeader";
@@ -142,7 +143,19 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
   const { config, phase, problem, targets, notices, files, clades, watcher } = view;
   const several = config.databases.length > 1;
   const scroller = useRef<HTMLDivElement>(null);
+  const allFiles = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
+  const below = (label: string, place: RefObject<HTMLDivElement | null>) => (
+    <button
+      type="button"
+      className="button-quiet"
+      onClick={() => place.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+    >
+      <HiArrowDown aria-hidden className="h-4 w-4" />
+      {label}
+    </button>
+  );
   // Found first; each part keeps the order of the configuration, so that the cards do not move with each file.
   const ordered = [...targets.filter(({ notice }) => notice), ...targets.filter(({ notice }) => !notice)];
 
@@ -155,7 +168,7 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
         onScroll={({ currentTarget }) => setAway(currentTarget.scrollTop > 100)}
       >
         {/* All that is watched, in the height of the window. */}
-        <div className="flex h-full min-h-[26rem] flex-col gap-3 pb-4" data-testid="overview">
+        <div className="flex h-full min-h-[31rem] flex-col gap-3 pb-2" data-testid="overview">
           <Status view={view} bridge={bridge} take={take} onClose={onClose} />
           {alert}
           {problem && (
@@ -170,9 +183,9 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
           )}
 
           {/* The boxes keep their places, whatever they hold, and scroll inside. */}
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] grid-rows-[minmax(10rem,1fr)_minmax(0,2fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] grid-rows-[minmax(11.25rem,1fr)_minmax(0,2fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <Section fill title={t("monitor.targets")} empty={targets.length === 0 && t("monitor.noTargets")}>
-              <ul className="panel grid min-h-0 flex-1 auto-rows-[minmax(max-content,1fr)] grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2 overflow-auto p-2">
+              <ul className="panel flex min-h-0 flex-1 gap-2 overflow-auto p-2" data-testid="targets">
                 {ordered.map((target) => (
                   <Target key={targets.indexOf(target)} target={target} showDatabase={several} />
                 ))}
@@ -200,17 +213,25 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
               <LatestFiles files={files} databases={config.databases.map(({ name }) => name)} />
             </Section>
           </div>
+          <nav aria-label={t("monitor.below")} className="flex justify-center gap-2">
+            {below(t("monitor.files"), allFiles)}
+            {below(t("monitor.watcher.log"), log)}
+          </nav>
         </div>
 
         <div className="flex flex-col gap-6 border-t border-gray-200 py-6 dark:border-gray-700">
-          <Section title={t("monitor.files")} empty={files.length === 0 && t("monitor.noFiles")}>
-            <Files files={files} databases={config.databases.map(({ name }) => name)} />
-          </Section>
-          <Section title={t("monitor.watcher.log")} empty={watcher.log.length === 0 && t("monitor.watcher.noLog")}>
-            <pre className="panel max-h-96 overflow-auto p-4 text-xs whitespace-pre-wrap" data-testid="log">
-              {watcher.log.join("\n")}
-            </pre>
-          </Section>
+          <div ref={allFiles}>
+            <Section title={t("monitor.files")} empty={files.length === 0 && t("monitor.noFiles")}>
+              <Files files={files} databases={config.databases.map(({ name }) => name)} />
+            </Section>
+          </div>
+          <div ref={log}>
+            <Section title={t("monitor.watcher.log")} empty={watcher.log.length === 0 && t("monitor.watcher.noLog")}>
+              <pre className="panel max-h-96 overflow-auto p-4 text-xs whitespace-pre-wrap" data-testid="log">
+                {watcher.log.join("\n")}
+              </pre>
+            </Section>
+          </div>
         </div>
       </div>
 
@@ -253,57 +274,88 @@ function Status({ view, bridge, take, onClose }: Pick<DashboardProps, "view" | "
     }
   };
 
+  const stopped = watcher.state === "stopped" || watcher.state === "failed";
+  const mine = watcher.state === "running" && watcher.own;
+  const elsewhere = watcher.state === "running" && !watcher.own;
+  const control = (label: string, Icon: IconType, enabled: boolean, request: () => Promise<OpenResult | null>) => (
+    <button
+      type="button"
+      className="button px-3 py-1.5"
+      disabled={busy || !enabled}
+      title={elsewhere ? t("monitor.watcher.elsewhere") : undefined}
+      onClick={() => ask(request)}
+    >
+      <Icon aria-hidden className="h-4 w-4" />
+      {label}
+    </button>
+  );
   const total = (label: string, value: string, alarm = false) => (
-    <div>
-      <dt className="muted text-xs">{label}</dt>
-      <dd className={`font-semibold tabular-nums ${alarm ? "text-red-700 dark:text-red-400" : ""}`}>{value}</dd>
+    <div className="panel flex flex-1 flex-col justify-center px-4 py-2">
+      <dt className="muted text-xs whitespace-nowrap">{label}</dt>
+      <dd
+        className={`text-xl font-semibold whitespace-nowrap tabular-nums ${alarm ? "text-red-700 dark:text-red-400" : ""}`}
+      >
+        {value}
+      </dd>
     </div>
   );
 
   return (
     <header className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-        <div className="flex items-center gap-3" data-testid="watcher">
-          <span
-            aria-hidden
-            className={`h-3 w-3 shrink-0 rounded-full ${watcher.state === "running" ? "motion-safe:animate-pulse" : ""}`}
-            style={{ background: STATE_COLOURS[watcher.state] }}
-          />
-          <span className="font-semibold">{t(`monitor.watcher.${watcher.state}`)}</span>
-          {(watcher.state === "stopped" || watcher.state === "failed") && watcher.program && (
-            <button type="button" className="button py-1.5" disabled={busy} onClick={() => ask(bridge.startWatcher)}>
-              <HiPlay aria-hidden className="h-4 w-4" />
-              {t("monitor.watcher.start")}
-            </button>
-          )}
-          {watcher.state === "running" && watcher.own && (
-            <button type="button" className="button py-1.5" disabled={busy} onClick={() => ask(bridge.stopWatcher)}>
-              <HiStop aria-hidden className="h-4 w-4" />
-              {t("monitor.watcher.stop")}
-            </button>
-          )}
-          {watcher.state === "missing" && (
-            <button type="button" className="button py-1.5" disabled={busy} onClick={() => ask(bridge.chooseWatcher)}>
-              {t("monitor.watcher.choose")}
-            </button>
-          )}
-        </div>
+      <div className="flex flex-wrap gap-3">
+        <section className="panel flex min-w-64 flex-[2] items-center gap-3 px-4 py-2.5">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-semibold" title={config.path}>
+              {config.path}
+            </h1>
+            <p className="muted text-xs wrap-anywhere">
+              {t("monitor.watched", { pattern: config.pattern, directory: config.directory })}
+            </p>
+            {config.hasRelativePaths && (
+              <p className="muted text-xs wrap-anywhere">
+                {t("monitor.relative", { base: config.base })}{" "}
+                <button
+                  type="button"
+                  className="cursor-pointer underline underline-offset-2"
+                  onClick={() => ask(bridge.chooseBase)}
+                >
+                  {t("monitor.changeBase")}
+                </button>
+              </p>
+            )}
+          </div>
+          <button type="button" className="button-quiet" onClick={onClose}>
+            {t("monitor.close")}
+          </button>
+        </section>
 
-        <dl className="flex gap-8 text-sm" data-testid="totals">
+        <section className="panel flex flex-col justify-center xl:order-last gap-2 px-4 py-2.5" data-testid="watcher">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <span
+              aria-hidden
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${watcher.state === "running" ? "motion-safe:animate-pulse" : ""}`}
+              style={{ background: STATE_COLOURS[watcher.state] }}
+            />
+            {t(`monitor.watcher.${watcher.state}`)}
+            {elsewhere && <span className="muted text-xs font-normal">{t("monitor.watcher.outside")}</span>}
+          </h2>
+          <div className="flex gap-2">
+            {control(t("monitor.watcher.start"), HiPlay, stopped && watcher.program !== undefined, bridge.startWatcher)}
+            {control(t("monitor.watcher.stop"), HiStop, mine, bridge.stopWatcher)}
+            {control(t("monitor.watcher.restart"), HiRefresh, mine, bridge.restartWatcher)}
+            {watcher.state === "missing" &&
+              control(t("monitor.watcher.choose"), HiSearch, true, bridge.chooseWatcher)}
+          </div>
+        </section>
+
+        <dl className="flex basis-full gap-3 xl:flex-[3]" data-testid="totals">
           {total(t("monitor.totals.files"), number(files.length))}
           {total(t("monitor.totals.reads"), number(files.reduce((sum, { reads }) => sum + reads, 0)))}
           {total(t("monitor.totals.errors"), number(errors), errors > 0)}
-          {lastFile && total(t("monitor.totals.last"), dateTime(lastFile.finished))}
+          {total(t("monitor.totals.last"), lastFile ? dateTime(lastFile.finished) : t("monitor.totals.none"))}
         </dl>
-
-        <button type="button" className="button-quiet ml-auto" onClick={onClose}>
-          {t("monitor.close")}
-        </button>
       </div>
 
-      {watcher.state === "running" && !watcher.own && (
-        <p className="muted text-sm">{t("monitor.watcher.elsewhere")}</p>
-      )}
       {watcher.state === "missing" && (
         <p role="alert" className="text-sm">
           {rich("monitor.watcher.missingHelp", {
@@ -321,27 +373,6 @@ function Status({ view, bridge, take, onClose }: Pick<DashboardProps, "view" | "
           {watcher.error}
         </pre>
       )}
-
-      <div>
-        <h1 className="truncate text-sm font-medium" title={config.path}>
-          {config.path}
-        </h1>
-        <p className="muted text-xs wrap-anywhere">
-          {t("monitor.watched", { pattern: config.pattern, directory: config.directory })}
-          {config.hasRelativePaths && (
-            <>
-              . {t("monitor.relative", { base: config.base })}{" "}
-              <button
-                type="button"
-                className="cursor-pointer underline underline-offset-2"
-                onClick={() => ask(bridge.chooseBase)}
-              >
-                {t("monitor.changeBase")}
-              </button>
-            </>
-          )}
-        </p>
-      </div>
     </header>
   );
 }
@@ -370,7 +401,7 @@ function Target({ target, showDatabase }: { target: TargetView; showDatabase: bo
 
   return (
     <li
-      className="flex flex-col justify-center gap-1.5 tall:gap-3 rounded-lg bg-canvas px-4 py-2.5 dark:bg-canvas-dark"
+      className="flex min-h-max w-64 shrink-0 flex-col justify-center gap-1.5 rounded-lg bg-canvas px-4 py-2.5 tall:w-80 tall:gap-3 dark:bg-canvas-dark"
       data-testid="target"
     >
       <h3 className="shrink-0 truncate text-sm font-medium tall:text-lg" title={label}>

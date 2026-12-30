@@ -92,6 +92,19 @@ test("starts one watcher for an output directory, finds it again and stops it", 
   expect((await reopened.look(config)).error).toBe("It ended without a message.");
 });
 
+test("starts again after the first one ended", async () => {
+  const config = await readConfig(at("detect.yaml"));
+  let saved: Started[] = [];
+  const control = new WatcherControl(at("logs"), [], at("bin/cls-watcher"), async (items) => void (saved = items));
+  await control.start(config);
+  const [first] = saved;
+  expect(await control.restart(config, { ...config, output: at("other") })).toBeUndefined();
+  expect(saved.map(({ output }) => output)).toEqual([at("other")]);
+  expect(saved[0].pid).not.toBe(first.pid);
+  expect(await control.own()).toHaveLength(1);
+  await control.stop({ output: at("other") });
+});
+
 test("tells cls-watcher from other programs", async () => {
   expect(await isWatcher(at("bin/cls-watcher"))).toBe(true);
   expect(await isWatcher("/bin/false")).toBe(false);

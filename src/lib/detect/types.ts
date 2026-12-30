@@ -109,6 +109,8 @@ export interface DesktopBridge {
   startWatcher: () => Promise<OpenResult | null>;
   /** Stops it, if it was started here. */
   stopWatcher: () => Promise<OpenResult | null>;
+  /** Stops it and starts it with the configuration as it is now. */
+  restartWatcher: () => Promise<OpenResult | null>;
   /** Asks where the program is. */
   chooseWatcher: () => Promise<OpenResult | null>;
   onSnapshot: (listener: (snapshot: MonitorView) => void) => () => void;

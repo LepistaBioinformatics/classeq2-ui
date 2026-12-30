@@ -38,11 +38,12 @@ a web page cannot read those files.
 ([1.3](/docs/book/01-installation.md#13-classeq2)), or use **Show where it is**.
 
 **Stop** is Ctrl-C: the watcher ends the file that it is reading and saves, and
-the next start goes on from there.
+the next start goes on from there. **Restart** stops it and starts it with the
+configuration as it is now, which is needed after an edit of the file.
 
 **A watcher started in a terminal** is found and followed too, when it runs on
 the same computer and writes in the same `output` directory. The monitor does
-not stop it, and does not start a second one, because the two would overwrite
+not stop it, so the controls are off, and it does not start a second one, because the two would overwrite
 the state of each other. It cannot see a watcher that runs on another computer:
 do not start one here in that case.
 
@@ -68,20 +69,20 @@ numbers change when a file ends and not while it is read.
 
 All that is watched is in the first screen, in four boxes that keep their places
 and scroll inside. The full list of files and the log
-are below it, and an arrow goes back to the top.
+are below it: two buttons at the foot go there, and an arrow comes back.
 
 | Part | Content | Written by the watcher in |
 |---|---|---|
-| The line at the top | Whether the watcher runs, the files, the reads and the files with an error | `state.json` |
+| The boxes at the top | The configuration, the files, the reads, the files with an error, and the controls of the watcher | `state.json` |
 | Targets | The reads of each target against its `minReads`, and when it was found. Those found come first | `state.json`, `report.tsv` |
 | Notices | The target, its reads, and the file that took it over the limit | `state.json` |
 | Latest files | The last 30, with their errors | `state.json` |
-| Files | All of them: the reads, the time taken, the error if there was one, and the reads placed on each database | `state.json` |
+| All files | All of them: the reads, the time taken, the error if there was one, and the reads placed on each database | `state.json` |
 | Clades found | Every named clade with reads, targets or not | `report.tsv` |
 | Log of the watcher | Its last lines, when it was started here | The standard error |
 
-The columns of Files and of Clades found sort with a click on their heads. In
-Files, the number of placed reads opens those records in the explorer. The
+The columns of All files and of Clades found sort with a click on their heads. In
+All files, the number of placed reads opens those records in the explorer. The
 watcher counts the refused reads and does not keep them, so the explorer gives
 their number only.
 

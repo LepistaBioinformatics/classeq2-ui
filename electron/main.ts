@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import type { MonitorView, NoticeView, OpenResult } from "../src/lib/detect/types";
 import { Follower, readConfig } from "./detect";
-import { readVersion, WatcherControl, type Started } from "./watcher";
+import { isWatcher, WatcherControl, type Started } from "./watcher";
 
 const ORIGIN = "app://classeq";
 /** The address of `next dev`, given by electron/dev.mjs. A packaged application does not look at it. */
@@ -189,7 +189,7 @@ function handleMonitor() {
       properties: ["openFile", "showHiddenFiles"],
     });
     if (canceled) return null;
-    if (!(await readVersion(filePaths[0]))) return { ok: false, error: `This is not cls-watcher: ${filePaths[0]}` };
+    if (!(await isWatcher(filePaths[0]))) return { ok: false, error: `This is not cls-watcher: ${filePaths[0]}` };
     control.choose(filePaths[0]);
     changeSettings({ watcher: filePaths[0] });
     await look(follower);

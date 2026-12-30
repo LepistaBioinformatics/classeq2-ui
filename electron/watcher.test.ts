@@ -1,11 +1,21 @@
 import { spawn } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { readConfig } from "./detect";
-import { configOf, errorIn, findProgram, findRunning, isOutdated, readLogLine, WatcherControl, type Started } from "./watcher";
+import {
+  configOf,
+  errorIn,
+  findProgram,
+  findRunning,
+  isOutdated,
+  isWatcher,
+  readLogLine,
+  WatcherControl,
+  type Started,
+} from "./watcher";
 
 let root: string;
 const at = (...parts: string[]) => path.join(root, ...parts);
@@ -38,6 +48,7 @@ test("shortens the log and keeps the error whole", () => {
   expect(errorIn(["x", "Error: database a", "Caused by:", "    No such file"])).toBe(
     "Error: database a\nCaused by:\n    No such file",
   );
+  expect(errorIn(["error: unexpected argument"])).toBe("error: unexpected argument");
   expect(errorIn(["x"])).toBeUndefined();
 });
 
@@ -60,11 +71,30 @@ test("starts one watcher for an output directory, finds it again and stops it", 
   // The application was closed and opened again.
   const later = control(saved);
   expect(await later.look(config)).toMatchObject({ state: "running", own: true });
+  // The file is being edited: the watcher is still known, and is still one.
+  const text = readFileSync(config.path, "utf8");
+  writeFileSync(config.path, "directory: [");
+  expect(await later.look(config)).toMatchObject({ state: "running", own: true });
+  expect(await later.start(config)).toMatch(/Another watcher/);
+  writeFileSync(config.path, text);
   // Nothing of this process stays open in the watcher.
   expect((await readdir(`/proc/${saved[0].pid}/fd`)).filter((fd) => Number(fd) > 2 && Number(fd) !== 10)).toEqual([]);
   await later.stop(config);
   await expect.poll(async () => (await later.look(config)).state, { timeout: 5000 }).toBe("stopped");
   expect(await later.own()).toEqual([]);
+  // At another opening the log tells that it was asked to stop.
+  expect((await control(saved).look(config)).state).toBe("stopped");
+
+  await later.start(config);
+  process.kill(saved[0].pid, "SIGKILL");
+  const reopened = control(saved);
+  await expect.poll(async () => (await reopened.look(config)).state, { timeout: 5000 }).toBe("failed");
+  expect((await reopened.look(config)).error).toBe("It ended without a message.");
+});
+
+test("tells cls-watcher from other programs", async () => {
+  expect(await isWatcher(at("bin/cls-watcher"))).toBe(true);
+  expect(await isWatcher("/bin/false")).toBe(false);
 });
 
 test("does not stop a watcher started elsewhere, even by another file with the same output", async () => {

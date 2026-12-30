@@ -1,4 +1,5 @@
 import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { closeSync, openSync } from "node:fs";
 import { access, constants, mkdir, open, readdir, readFile, readlink, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -12,6 +13,8 @@ import { readConfig, type DetectConfig } from "./detect";
 const NAME = "cls-watcher";
 /** Earlier versions leave out the reads placed on a leaf. */
 const FIRST_GOOD = [1, 0, 1];
+/** The last line of a watcher that was asked to stop. */
+const CLEAN_END = " INFO Watch ended";
 const LOG_BYTES = 32 * 1024;
 const LOG_LINES = 200;
 
@@ -53,6 +56,13 @@ export async function readVersion(program: string): Promise<string | undefined> 
     return undefined;
   }
 }
+
+/** `cls` answers `--version` as `cls-watcher` does, and has no `detect`. */
+export const isWatcher = (program: string) =>
+  promisify(execFile)(program, ["detect", "--help"], { timeout: 5000 }).then(
+    () => true,
+    () => false,
+  );
 
 export function isOutdated(version: string): boolean {
   const parts = version.split(/[.-]/).map(Number);
@@ -152,7 +162,7 @@ async function readLog(file: string): Promise<string[]> {
 
 /** What the watcher wrote when it could not go on. */
 export function errorIn(log: string[]): string | undefined {
-  const at = log.findLastIndex((line) => /^Error: |panicked at/.test(line));
+  const at = log.findLastIndex((line) => /^error: |panicked at/i.test(line));
   return at === -1 ? undefined : log.slice(at).join("\n");
 }
 
@@ -164,7 +174,6 @@ export interface Started extends ProcessId {
 
 export class WatcherControl {
   private stopping = new Set<number>();
-  private failures = new Map<string, string>();
   private program?: { file: string; version?: string };
 
   constructor(
@@ -193,10 +202,10 @@ export class WatcherControl {
   }
 
   async look({ output }: DetectConfig): Promise<WatcherView> {
-    const [program, running] = await Promise.all([this.findProgram(), findRunning(output)]);
     const mine = this.started.findLast((item) => item.output === output);
-    const own = running.find(({ pid, started }) => pid === mine?.pid && started === mine.started);
-    const other = running.find((item) => item !== own);
+    // By its process, not by its arguments: the configuration may be under edition.
+    const alive = mine !== undefined && (await isAlive(mine));
+    const [program, running] = await Promise.all([this.findProgram(), findRunning(output)]);
     const log = mine ? await readLog(mine.log) : [];
     const about = {
       program: program?.file,
@@ -205,12 +214,13 @@ export class WatcherControl {
       log,
     };
 
-    if (running.length > 0) this.failures.delete(output);
-    if (own) return { ...about, state: this.stopping.has(own.pid) ? "stopping" : "running", own: true, pid: own.pid };
-    if (other) return { ...about, state: "running", own: false, pid: other.pid };
+    if (alive) return { ...about, state: this.stopping.has(mine.pid) ? "stopping" : "running", own: true, pid: mine.pid };
+    if (running.length > 0) return { ...about, state: "running", own: false, pid: running[0].pid };
 
-    const error = this.failures.get(output);
-    if (error !== undefined) return { ...about, state: "failed", own: false, error };
+    // Told by the log, since the watcher may have ended while this application was closed.
+    if (mine && !this.stopping.has(mine.pid) && !log.some((line) => line.includes(CLEAN_END))) {
+      return { ...about, state: "failed", own: false, error: errorIn(log) ?? "It ended without a message." };
+    }
     return { ...about, state: program ? "stopped" : "missing", own: false };
   }
 
@@ -218,10 +228,11 @@ export class WatcherControl {
   async start(config: DetectConfig): Promise<string | undefined> {
     const program = await this.findProgram();
     if (!program) return `${NAME} was not found`;
-    if ((await findRunning(config.output)).length > 0) return "Another watcher already writes in this output directory";
+    const own = (await this.own()).some((item) => item.output === config.output);
+    if (own || (await findRunning(config.output)).length > 0) return "Another watcher already writes in this output directory";
 
     await mkdir(this.logs, { recursive: true });
-    const log = path.join(this.logs, `${Buffer.from(config.output).toString("base64url").slice(-80)}.jsonl`);
+    const log = path.join(this.logs, `${createHash("sha256").update(config.output).digest("hex").slice(0, 16)}.jsonl`);
     // A file, not a pipe: the watcher goes on when this application ends.
     const to = openSync(log, "w");
     const child = spawn("bash", ["-c", CLEAN_START, "bash", program.file, "--log-format", "jsonl", "detect", "-c", config.path], {
@@ -239,12 +250,7 @@ export class WatcherControl {
 
     const { output } = config;
     const pid = child.pid!;
-    this.failures.delete(output);
-    child.once("exit", async (code, signal) => {
-      const asked = this.stopping.delete(pid);
-      if (asked || code === 0) return;
-      this.failures.set(output, errorIn(await readLog(log)) ?? `It ended with ${signal ?? `the code ${code}`}`);
-    });
+    this.stopping.delete(pid);
     child.unref();
 
     const started = await startOf(pid);

@@ -13,8 +13,8 @@ the alignment-free phylogenetic placer of sequences. It has two parts:
 
 ![The records of a result in the explorer](/docs/images/records.png)
 
-The interface shows what classeq2 wrote; it places nothing and changes no
-result. How to place sequences, and what a placement means, is in the
+The interface shows what classeq2 wrote. The sequences are placed by classeq2,
+and no result is changed. How to place sequences, and what a placement means, is in the
 [classeq2 book](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/README.md).
 
 ## Documentation

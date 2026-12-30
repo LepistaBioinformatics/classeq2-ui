@@ -44,10 +44,16 @@ chmod +x classeq2-ui-*-x86_64.AppImage
 
 ## 1.3 classeq2
 
-The interface does not install classeq2 and does not run it. To make the files
-that it shows, install the tool
-([1. Installation](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/01-installation.md) of the classeq2
-book). For the monitor use classeq2 1.0.1 or later: in 0.16.0 and 1.0.0,
+The interface does not install classeq2. To make the files that it shows,
+install the tool ([1. Installation](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/01-installation.md)
+of the classeq2 book). The monitor starts the watcher, which is a package of its
+own:
+
+```bash
+cargo install classeq-watcher
+```
+
+For the monitor use classeq2 1.0.1 or later: in 0.16.0 and 1.0.0,
 `cls-watcher detect` left out the reads placed on a leaf, so the counts of their
 `output` directories are low.
 
@@ -59,8 +65,8 @@ With Node.js 24 and Yarn 1:
 git clone https://github.com/LepistaBioinformatics/classeq2-ui.git
 cd classeq2-ui
 yarn install
-yarn dev        # the explorer, at http://localhost:3000
-yarn electron   # the desktop application
+yarn dev            # the explorer, at http://localhost:3000
+yarn dev:electron   # the desktop application
 ```
 
 ---

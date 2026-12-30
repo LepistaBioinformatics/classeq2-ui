@@ -77,6 +77,15 @@ test("groups by sample and lists the records", async ({ page }) => {
   await expect(list.getByText("outside|Dyella_telluris|100")).toBeVisible();
 });
 
+test("switches the view inside the filter box", async ({ page }) => {
+  await open(page, fixture("no-evidence-rule.jsonl"));
+  const box = page.getByTestId("filter");
+  await box.getByRole("button", { name: "Records" }).click();
+  await expect(page.getByTestId("records")).toBeVisible();
+  await box.getByRole("button", { name: "By sample" }).click();
+  await expect(box.getByRole("combobox", { name: "Sample name ends at the first" })).toBeVisible();
+});
+
 test("shows the count of each status", async ({ page }) => {
   await open(page, fixture("no-evidence-rule.jsonl"));
   await expect(page.getByText("On one sequence: 18", { exact: true })).toBeVisible();

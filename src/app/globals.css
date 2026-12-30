@@ -67,6 +67,11 @@ body {
   outline-offset: 2px;
 }
 
+/* The box around it shows the focus. */
+input[role="combobox"]:focus-visible {
+  outline: none;
+}
+
 @utility panel {
   @apply rounded-xl border border-gray-200 bg-surface dark:border-gray-700 dark:bg-surface-dark;
 }

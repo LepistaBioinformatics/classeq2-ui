@@ -94,61 +94,66 @@ export function ResultView({ ask, separators, url, update }: Props) {
   return (
     <>
       <Totals summary={summary} refusedElsewhere={url.refused} />
-      <FilterBar filter={filter} onChange={(next) => update({ filter: next })} ask={ask} />
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div
-          role="group"
-          aria-label={t("results.views.label")}
-          className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800"
-        >
-          {VIEWS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={view === item}
-              onClick={() => update({ view: item, group: undefined })}
-              className={`cursor-pointer rounded-md px-3 py-1 text-sm ${
-                view === item
-                  ? "bg-surface font-semibold shadow-sm dark:bg-gray-700"
-                  : "muted hover:text-gray-900 dark:hover:text-white"
-              }`}
+      <FilterBar
+        filter={filter}
+        onChange={(next) => update({ filter: next })}
+        ask={ask}
+        footer={
+          <>
+            <div
+              role="group"
+              aria-label={t("results.views.label")}
+              className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-700"
             >
-              {t(`results.views.${item}`)}
-            </button>
-          ))}
-        </div>
-
-        {view === "sample" && !group && (
-          <label className="muted flex items-center gap-2 text-sm">
-            {t("results.separator")}
-            <select
-              value={separator ?? "none"}
-              onChange={(event) => update({ separator: event.target.value })}
-              className="rounded-md border border-gray-300 bg-surface px-2 py-1 font-mono dark:border-gray-600 dark:bg-gray-800"
-            >
-              {[...new Set([...separators, ...(separator ? [separator] : [])])].map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
+              {VIEWS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={view === item}
+                  onClick={() => update({ view: item, group: undefined })}
+                  className={`cursor-pointer rounded-md px-3 py-1 text-sm ${
+                    view === item
+                      ? "bg-surface font-semibold shadow-sm dark:bg-gray-900"
+                      : "muted hover:text-gray-900 dark:hover:text-white"
+                  }`}
+                >
+                  {t(`results.views.${item}`)}
+                </button>
               ))}
-              <option value="none">{t("results.wholeName")}</option>
-            </select>
-          </label>
-        )}
+            </div>
 
-        {by && group !== undefined && (
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <button type="button" className="button-quiet" onClick={() => update({ group: undefined }, true)}>
-              <HiChevronLeft aria-hidden className="h-4 w-4" />
-              {t(`results.allGroups.${by}`)}
-            </button>
-            {open && (
-              <h2 className="truncate font-semibold">{open.taxon ? <TaxonName taxon={open.taxon} /> : open.label}</h2>
+            {view === "sample" && !group && (
+              <label className="muted flex items-center gap-2 text-sm">
+                {t("results.separator")}
+                <select
+                  value={separator ?? "none"}
+                  onChange={(event) => update({ separator: event.target.value })}
+                  className="rounded-md border border-gray-300 bg-surface px-2 py-1 font-mono dark:border-gray-600 dark:bg-gray-800"
+                >
+                  {[...new Set([...separators, ...(separator ? [separator] : [])])].map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                  <option value="none">{t("results.wholeName")}</option>
+                </select>
+              </label>
             )}
-          </div>
-        )}
-      </div>
+          </>
+        }
+      />
+
+      {by && group !== undefined && (
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          <button type="button" className="button-quiet" onClick={() => update({ group: undefined }, true)}>
+            <HiChevronLeft aria-hidden className="h-4 w-4" />
+            {t(`results.allGroups.${by}`)}
+          </button>
+          {open && (
+            <h2 className="truncate font-semibold">{open.taxon ? <TaxonName taxon={open.taxon} /> : open.label}</h2>
+          )}
+        </div>
+      )}
 
       {total === 0 || (shown.selection.group !== undefined && !open) ? (
         <div className="panel flex flex-1 flex-col items-center justify-center gap-3 p-8 text-sm">

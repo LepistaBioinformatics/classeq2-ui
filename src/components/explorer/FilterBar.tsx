@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { HiOutlineSearch, HiX } from "react-icons/hi";
 import { useI18n } from "@/i18n";
 import {
@@ -18,6 +18,8 @@ interface Props {
   filter: string;
   onChange: (filter: string) => void;
   ask: Ask;
+  /** The last row of the box, below the filter buttons. */
+  footer: ReactNode;
 }
 
 const PREFIXES = [
@@ -39,7 +41,7 @@ function typing(draft: string): { key: TextKey; partial: string; start: number }
 }
 
 /** Free text and `key:value` tokens, shown as chips that can be removed. */
-export function FilterBar({ filter, onChange, ask }: Props) {
+export function FilterBar({ filter, onChange, ask, footer }: Props) {
   const { t, number } = useI18n();
   const [draft, setDraft] = useState("");
   const [options, setOptions] = useState<Suggestion[]>([]);
@@ -115,7 +117,7 @@ export function FilterBar({ filter, onChange, ask }: Props) {
   };
 
   return (
-    <div className="panel relative focus-within:border-gray-400 dark:focus-within:border-gray-500">
+    <div data-testid="filter" className="panel relative focus-within:border-gray-400 dark:focus-within:border-gray-500">
       <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5 pb-1">
         <HiOutlineSearch aria-hidden className="h-5 w-5 shrink-0 text-gray-500" />
         {tokens.map((token) => {
@@ -153,7 +155,7 @@ export function FilterBar({ filter, onChange, ask }: Props) {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={tokens.length === 0 ? t("filter.placeholder", { example: 't:"bacillus" cov>=0.8' }) : undefined}
-          className="min-w-40 flex-1 bg-transparent py-0.5 outline-none placeholder:text-gray-500"
+          className="min-w-40 flex-1 bg-transparent py-0.5 placeholder:text-gray-500"
         />
         {tokens.length > 0 && (
           <button type="button" className="button-quiet" onClick={() => onChange("")}>
@@ -211,6 +213,10 @@ export function FilterBar({ filter, onChange, ask }: Props) {
             {t(`filter.keys.${key}`)}
           </button>
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-1 pb-3">
+        {footer}
       </div>
     </div>
   );

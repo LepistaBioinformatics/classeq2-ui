@@ -21,7 +21,12 @@ async function start(...args: string[]): Promise<Page> {
       shown.push(this.title);
     };
   });
-  return app.firstWindow();
+  const page = await app.firstWindow();
+  // Under Playwright, about one start in fifty gives an empty document. Without
+  // it, 500 starts of 500 were good.
+  await page.waitForLoadState();
+  if ((await page.locator("script").count()) === 0) await page.reload();
+  return page;
 }
 const shown = () => app.evaluate(() => (globalThis as any).shown as string[]);
 

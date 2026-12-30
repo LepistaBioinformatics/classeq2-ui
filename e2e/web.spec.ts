@@ -239,7 +239,7 @@ test("saves what is on screen as TSV", async ({ page }) => {
   await expect(groups(page)).toHaveCount(2);
   expect((await save()).name).toBe("xan-gyrb.sample.tsv");
 
-  await page.getByRole("button", { name: "Records" }).click();
+  await page.getByRole("button", { name: "Records", exact: true }).click();
   await page.getByRole("button", { name: "Refused", exact: true }).click();
   await expect(page.getByTestId("chip")).toHaveText("is:refused");
   await expect.poll(async () => (await save()).lines.length).toBe(394);

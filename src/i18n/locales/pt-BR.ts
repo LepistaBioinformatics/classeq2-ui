@@ -265,6 +265,7 @@ export const ptBR: Translation = {
     chartOf: "{target}: {reads} leituras após os últimos {count} arquivos, com limite de {minReads}",
     limit: "limite {minReads}",
     added: "{added} leituras, {reads} no total",
+    olderTargets: "Outros alvos",
     noTargets: "A configuração não lista nenhum alvo.",
     found: "Encontrado em {when}",
     notFound: "Abaixo do limite",

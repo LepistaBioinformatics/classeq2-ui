@@ -12,9 +12,9 @@ One Next.js static export serves both the site and the desktop application.
 
 | Path | Content |
 |---|---|
-| `src/lib/results/` | The reader of the output of `cls place`, the store of the records, the filter |
+| `src/lib/results/` | The reader of the output of `cls place`, the store of the records, the filter, the tree, the TSV files |
 | `src/components/explorer/`, `src/components/monitor/` | The two parts of the interface |
-| `src/i18n/locales/en.ts` | Every text on the screen. Another language is another file like it |
+| `src/i18n/` | Every text on the screen, one file for each language in `locales/`. `messages.ts` lists the languages, and `en.ts` is the one that the others follow |
 | `electron/` | The desktop application. `detect.ts` reads the configuration and the `output` directory of the watcher; `watcher.ts` finds, starts and stops it |
 | `tests/fixtures/` | Outputs of classeq2 used by the tests |
 
@@ -42,13 +42,14 @@ classeq2:
 |---|---|---|
 | Records, YAML and JSONL | `src/lib/results/parse.ts` | [3.2](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/03-place-sequence-cli.md#32-output-format) |
 | Messages of `code` | `src/lib/results/reasons.ts` | [3.9](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/03-place-sequence-cli.md#39-statuses-messages-and-errors) |
+| Tree of a database, JSON | `src/lib/results/tree.ts` | [3.7](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/03-place-sequence-cli.md#37-naming-the-clades-annotations--a) |
 | Annotations | `electron/detect.ts` | [3.7](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/03-place-sequence-cli.md#37-naming-the-clades-annotations--a) |
 | Configuration of the watcher | `electron/detect.ts` | [7.1](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/07-watch-a-directory.md#71-the-configuration-file) |
 | `output` directory | `electron/detect.ts` | [7.4](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/07-watch-a-directory.md#74-what-is-written) |
 
 `placement.clade` is a number for an internal clade and an object for a leaf.
 Messages carry names and counts, so they are known by their beginning. When
-classeq2 gains a message, add it to `reasons.ts`, to `en.ts` and to
+classeq2 gains a message, add it to `reasons.ts`, to each file of `locales/` and to
 [3.2](/docs/book/03-what-the-screen-says.md#32-the-labels) of this book; until
 then its label is "Other".
 
@@ -61,6 +62,10 @@ yarn playwright install chromium
 yarn e2e            # the site, in a browser
 yarn e2e:electron   # the desktop application
 ```
+
+A text that is missing in a language is an error of `yarn typecheck`, and a wrong
+placeholder one of `yarn test`. The errors of a configuration file, and those of the
+watcher, are in English in every language.
 
 The unit tests compare the counts of the explorer with the report expected for
 the sample of the `xan-gyrb` database.

@@ -251,6 +251,7 @@ export const en = {
     chartOf: "{target}: {reads} reads after the last {count} files, with a limit of {minReads}",
     limit: "limit {minReads}",
     added: "{added} reads, {reads} in total",
+    olderTargets: "Other targets",
     noTargets: "The configuration lists no target.",
     found: "Found {when}",
     notFound: "Below the limit",

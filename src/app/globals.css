@@ -110,8 +110,23 @@ input[role="combobox"]:focus-visible {
     opacity: 0;
   }
 }
+/* The row holds its content twice, so that the end meets the start. */
+.ticker-row {
+  animation: ticker linear infinite;
+}
+.ticker:is(:hover, :focus-visible) .ticker-row {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
 /* Without movement the drawer still fades, so that its opening is noticed. */
 @media (prefers-reduced-motion: reduce) {
+  .ticker-row {
+    animation: none;
+  }
   .drawer {
     animation-name: backdrop-in;
   }

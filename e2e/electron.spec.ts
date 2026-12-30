@@ -47,7 +47,7 @@ test("follows a run from before the first file, and opens its records", async ()
   renameSync(at("output"), at("later"));
   const page = await start("--config", at("detect.yaml"));
   await expect(page.getByRole("status")).toContainText("The output directory does not exist");
-  await expect(page.getByTestId("target")).toHaveCount(3);
+  await expect(page.getByTestId(/^(older-)?target$/)).toHaveCount(3);
 
   mkdirSync(at("output"));
   await expect(page.getByRole("status")).toContainText("Waiting for the first file");
@@ -98,7 +98,7 @@ test("names what is wrong in a configuration, and keeps the ones that opened", a
   page = await start("--config", at("detect.yaml"));
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: at("detect.yaml") }).click();
-  await expect(page.getByTestId("target")).toHaveCount(3);
+  await expect(page.getByTestId(/^(older-)?target$/)).toHaveCount(3);
 });
 
 const addWatcher = () => {
@@ -190,7 +190,7 @@ test("fits what is watched in the window, and goes back to it", async () => {
 
 test("gives the page no way to the disk", async () => {
   const page = await start("--config", at("detect.yaml"));
-  await expect(page.getByTestId("target")).toHaveCount(3);
+  await expect(page.getByTestId(/^(older-)?target$/)).toHaveCount(3);
   const status = (address: string) =>
     page.evaluate(
       (url) =>
@@ -246,4 +246,47 @@ test("saves the counts of a result as TSV", async () => {
   await page.getByRole("button", { name: "Export TSV" }).click();
   expect(await saved).toBe("xan-gyrb.taxon.tsv completed");
   expect(readFileSync(at("saved.tsv"), "utf8")).toContain("Xanthomonas citri\tspecies\t346\t184");
+});
+
+test("shows the target found last first, and the older ones going by below", async () => {
+  const state = JSON.parse(readFileSync(at("output/state.json"), "utf8"));
+  const [notice] = state.notices;
+  // Five more targets by clade; the last three are found, one after the other.
+  const more = [70, 1, 2, 3, 4];
+  writeFileSync(
+    at("detect.yaml"),
+    `${readFileSync(at("detect.yaml"), "utf8").trimEnd()}\n${more.map((clade) => `      - clade: ${clade}\n        minReads: 7`).join("\n")}\n`,
+  );
+  state.notices.push(
+    ...[2, 3, 4].map((clade, index) => ({
+      ...notice,
+      target: `clade ${clade}`,
+      clades: [clade],
+      time: new Date(Date.parse(notice.time) + (index + 1) * 60_000).toISOString(),
+    })),
+  );
+  writeFileSync(at("output/state.json"), JSON.stringify(state));
+
+  const page = await start("--config", at("detect.yaml"));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const large = page.getByTestId("target");
+  await expect(large.first()).toContainText("clade 4");
+  await expect(large.nth(1)).toContainText("clade 3");
+  const older = page.getByTestId("older-targets").getByTestId("older-target");
+  await expect.poll(async () => (await large.count()) + (await older.count())).toBe(8);
+  await expect(page.getByTestId("older-targets")).toContainText("Xanthomonas citri184 / 160");
+
+  for (const [width, height] of [
+    [1920, 1000],
+    [900, 600],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(older.first()).toBeAttached();
+    const panel = page.getByRole("group", { name: "Other targets" });
+    await expect(panel).toBeInViewport({ ratio: 0.95 });
+  }
+
+  const place = () => page.getByTestId("older-targets").evaluate((row) => row.getBoundingClientRect().x);
+  const before = await place();
+  await expect.poll(place).toBeLessThan(before);
 });

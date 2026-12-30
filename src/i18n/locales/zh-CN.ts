@@ -222,6 +222,7 @@ export const zhCN: Translation = {
     chartOf: "{target}：最近 {count} 个文件之后共 {reads} 条读段，阈值为 {minReads}",
     limit: "阈值 {minReads}",
     added: "{added} 条读段，累计 {reads} 条",
+    olderTargets: "其他目标",
     noTargets: "配置中没有列出目标。",
     found: "发现于 {when}",
     notFound: "低于阈值",

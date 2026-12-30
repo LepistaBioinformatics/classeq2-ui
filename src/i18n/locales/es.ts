@@ -264,6 +264,7 @@ export const es: Translation = {
     chartOf: "{target}: {reads} lecturas tras los últimos {count} archivos, con un límite de {minReads}",
     limit: "límite {minReads}",
     added: "{added} lecturas, {reads} en total",
+    olderTargets: "Otros objetivos",
     noTargets: "La configuración no indica ningún objetivo.",
     found: "Encontrado el {when}",
     notFound: "Por debajo del límite",

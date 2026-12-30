@@ -1,7 +1,7 @@
 {
   "name": "classeq2-ui",
   "productName": "classeq2 UI",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "User interface for the results of classeq2",
   "homepage": "https://lepistabioinformatics.github.io/classeq2-ui/",
   "repository": "github:LepistaBioinformatics/classeq2-ui",

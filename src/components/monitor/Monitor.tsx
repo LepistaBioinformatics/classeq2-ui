@@ -2,19 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { HiArrowDown, HiArrowUp, HiCheckCircle, HiPlay, HiRefresh, HiSearch, HiStop } from "react-icons/hi";
+import { HiArrowDown, HiArrowUp, HiPlay, HiRefresh, HiSearch, HiStop } from "react-icons/hi";
 import type { IconType } from "react-icons";
 import { useI18n } from "@/i18n";
 import { NAMES, nextSort, type Sort } from "@/lib/sort";
 import { SortHeader } from "../SortHeader";
 import { TargetChart } from "./TargetChart";
+import { newestFirst, Targets } from "./Targets";
 import type {
   CladeView,
   DesktopBridge,
   FileView,
   MonitorView,
   OpenResult,
-  TargetView,
   WatcherState,
 } from "@/lib/detect/types";
 
@@ -147,7 +147,7 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
   const allFiles = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const charts = useRef<HTMLDivElement>(null);
-  const drawn = targets.flatMap((target) => (target.history ? [{ ...target, history: target.history }] : []));
+  const drawn = newestFirst(targets).flatMap((target) => (target.history ? [{ ...target, history: target.history }] : []));
   const [away, setAway] = useState(false);
   const below = (label: string, place: RefObject<HTMLDivElement | null>) => (
     <button
@@ -159,8 +159,6 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
       {label}
     </button>
   );
-  // Found first; each part keeps the order of the configuration, so that the cards do not move with each file.
-  const ordered = [...targets.filter(({ notice }) => notice), ...targets.filter(({ notice }) => !notice)];
 
   return (
     <div className="relative min-h-0 flex-1">
@@ -186,13 +184,9 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
           )}
 
           {/* The boxes keep their places, whatever they hold, and scroll inside. */}
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] grid-rows-[minmax(11.25rem,1fr)_minmax(0,2fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] grid-rows-[minmax(13rem,1fr)_minmax(0,2fr)] tall:grid-rows-[minmax(19.5rem,1fr)_minmax(0,2fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <Section fill title={t("monitor.targets")} empty={targets.length === 0 && t("monitor.noTargets")}>
-              <ul className="panel flex min-h-0 flex-1 gap-2 overflow-auto p-2" data-testid="targets">
-                {ordered.map((target) => (
-                  <Target key={targets.indexOf(target)} target={target} showDatabase={several} />
-                ))}
-              </ul>
+              <Targets targets={targets} showDatabase={several} />
             </Section>
             <Section fill title={t("monitor.notices")} empty={notices.length === 0 && t("monitor.noNotices")}>
               <ol className="panel min-h-0 flex-1 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="notices">
@@ -417,56 +411,6 @@ function Section({ title, empty, fill = false, children }: SectionProps) {
       <h2 className="mb-1.5 text-sm font-semibold">{title}</h2>
       {empty ? <p className={`muted text-sm ${fill ? "panel flex-1 px-3 py-2" : ""}`}>{empty}</p> : children}
     </section>
-  );
-}
-
-function Target({ target, showDatabase }: { target: TargetView; showDatabase: boolean }) {
-  const { t, rich, number, dateTime } = useI18n();
-  const { label, rank, database, reads, minReads, notice, history } = target;
-  const about = [rank, showDatabase && database].filter(Boolean).join(", ");
-
-  return (
-    <li
-      className="flex min-h-max w-64 shrink-0 flex-col justify-center gap-1.5 rounded-lg bg-canvas px-4 py-2.5 tall:w-80 tall:gap-3 dark:bg-canvas-dark"
-      data-testid="target"
-    >
-      <h3 className="shrink-0 truncate text-sm font-medium tall:text-lg" title={label}>
-        {label}
-        {about && <span className="muted ml-2 text-xs font-normal">{about}</span>}
-      </h3>
-      {reads === undefined ? (
-        <p className="muted text-sm">{t("monitor.unknownReads")}</p>
-      ) : (
-        <>
-          <p className="muted text-sm tabular-nums">
-            {rich("monitor.reads", {
-              reads: <strong className="text-3xl font-bold text-ink tall:text-5xl dark:text-white">{number(reads)}</strong>,
-              minReads: number(minReads),
-            })}
-          </p>
-          <span aria-hidden className="h-2 shrink-0 overflow-hidden rounded-[3px] bg-gray-100 tall:h-3 dark:bg-gray-700">
-            <span
-              className="block h-full"
-              style={{
-                width: `${Math.min(1, reads / Math.max(1, minReads)) * 100}%`,
-                background: notice ? "var(--found)" : "var(--series-other)",
-              }}
-            />
-          </span>
-        </>
-      )}
-      {notice ? (
-        <p className="flex items-center gap-1 text-xs font-medium" style={{ color: "var(--found)" }}>
-          <HiCheckCircle aria-hidden className="h-4 w-4 shrink-0" />
-          {t("monitor.found", { when: dateTime(notice) })}
-        </p>
-      ) : (
-        <p className="muted text-xs">{t("monitor.notFound")}</p>
-      )}
-      {history && (
-        <TargetChart target={{ ...target, history }} className="mt-1 mr-1 hidden min-h-12 flex-1 tall:block" />
-      )}
-    </li>
   );
 }
 

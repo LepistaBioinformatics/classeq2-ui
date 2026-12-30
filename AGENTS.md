@@ -9,7 +9,7 @@ The code, the formats taken from classeq2, the tests and the releases are descri
 
 ## Rules
 
-- Everything written here is in English. Every text on the screen is in `src/i18n/locales/en.ts`.
+- Everything written here is in English, except the translations in `src/i18n/locales/`. A text on the screen is in `en.ts` and in every other language.
 - One static export serves the site and the desktop application: no server code, and the page reaches the disk only through the functions of `electron/preload.ts`.
 - The site sends nothing: a file opened by the user stays on the computer.
 - Records stay in the web worker. The page asks for counts and rows, and never holds them all.

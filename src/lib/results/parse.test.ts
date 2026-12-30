@@ -27,8 +27,7 @@ describe("parseResults", () => {
 
   it("reads the same records from the YAML output", async () => {
     const [fromJson, fromYaml] = await Promise.all([jsonl, fixture("xan-gyrb.yaml")].map((text) => readRecords(text)));
-    const byQuery = (records: typeof fromJson.records) =>
-      [...records].sort((a, b) => a.query.localeCompare(b.query));
+    const byQuery = (records: typeof fromJson.records) => [...records].sort((a, b) => a.query.localeCompare(b.query));
     expect(byQuery(fromYaml.records)).toEqual(byQuery(fromJson.records));
   });
 
@@ -49,16 +48,26 @@ describe("parseResults", () => {
   });
 
   it("keeps characters of several bytes that are cut between two pieces", async () => {
-    const { records } = await readRecords('{"query":"amostra ção 🌱","code":"IdentityFound","placement":{"clade":1}}\n', 1);
+    const { records } = await readRecords(
+      '{"query":"amostra ção 🌱","code":"IdentityFound","placement":{"clade":1}}\n',
+      1,
+    );
     expect(records[0].query).toBe("amostra ção 🌱");
   });
 
   it("reads YAML names that look like other values as text", async () => {
     const { records } = await readRecords(
-      '---\r\nquery: "123"\r\ncode: IdentityFound\r\nplacement:\r\n  clade: 3\r\n---\r\nquery: "true"\r\ncode: "Unclassifiable: x"\r\n'
+      '---\r\nquery: "123"\r\ncode: IdentityFound\r\nplacement:\r\n  clade: 3\r\n---\r\nquery: "true"\r\ncode: "Unclassifiable: x"\r\n',
     );
     expect(records.map((record) => record.query)).toEqual(["123", "true"]);
     expect(records.map((record) => record.placed)).toEqual([true, false]);
+  });
+
+  it("reads the names of a sequencer from YAML", async () => {
+    const names = ["A00123:45:HXXDSX:1:1101:7:1000", "A00123:45:HXXDSX:1:1101:7:1000 1:N:0:ACGT", "A::b"];
+    const text = names.map((name) => `---\nquery: ${name}\ncode: IdentityFound\nplacement:\n  clade: 3\n`).join("");
+    const { records } = await readRecords(text);
+    expect(records.map((record) => record.query)).toEqual(names);
   });
 
   it("refuses an empty file and other kinds of file", async () => {

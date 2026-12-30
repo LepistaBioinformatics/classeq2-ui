@@ -17,8 +17,7 @@ export type Ask = <Q extends Question>(
 ) => Promise<ReturnType<ResultStore[Q]>>;
 
 export type ToWorker =
-  | { type: "load"; source: Source }
-  | { type: "ask"; id: number; question: Question; args: unknown[] };
+  { type: "load"; source: Source } | { type: "ask"; id: number; question: Question; args: unknown[] };
 
 export type FromWorker =
   | { type: "progress"; bytes: number; total?: number }

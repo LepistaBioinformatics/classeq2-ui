@@ -101,13 +101,11 @@ function toRecord(value: unknown, annotations: Interner<Annotation[]>): ResultRe
     }
 
     if (Array.isArray(placement.proposals)) {
-      record.proposals = placement.proposals.filter(isPlain).map(
-        (item): Proposal => ({
-          clade: Number(isPlain(item.clade) ? item.clade.id : item.clade),
-          one: Number(item.one),
-          rest: Number(item.rest),
-        })
-      );
+      record.proposals = placement.proposals.filter(isPlain).map((item): Proposal => ({
+        clade: Number(isPlain(item.clade) ? item.clade.id : item.clade),
+        one: Number(item.one),
+        rest: Number(item.rest),
+      }));
     }
 
     if (record.clade === undefined && !record.proposals) return undefined;
@@ -124,7 +122,8 @@ function toRecord(value: unknown, annotations: Interner<Annotation[]>): ResultRe
   return record;
 }
 
-const PLAIN_QUERY = /^query: ([A-Za-z_][\w|./=-]*)$/;
+/** A name that YAML reads as it is written. A colon is plain text when neither a space nor the end follows. */
+const PLAIN_QUERY = /^query: ([A-Za-z_](?:[\w|./=:-]*[\w|./=-])?)$/;
 const YAML_WORDS = /^(true|false|null|yes|no|on|off|y|n)$/i;
 
 /**
@@ -164,7 +163,7 @@ function readYamlDocument(lines: string[], blocks: Interner<unknown>): unknown {
  */
 export async function parseResults(
   stream: ReadableStream<Uint8Array>,
-  { onRecord, onProgress }: Handlers
+  { onRecord, onProgress }: Handlers,
 ): Promise<ParseReport> {
   const report: ParseReport = { records: 0, skipped: 0 };
   const annotations = new Interner<Annotation[]>();

@@ -21,7 +21,7 @@ export function RecordDetails({ row }: { row: Row }) {
           <>
             {t(`reasons.${row.reason}.label`)}
             <span className="muted block">{t(`reasons.${row.reason}.meaning`)}</span>
-          </>
+          </>,
         )}
         {row.message && item(t("details.message"), <code className="text-xs">{row.message}</code>)}
         {row.clade !== undefined && item(t("details.placedAt"), t("details.clade", { clade: String(row.clade) }))}
@@ -33,7 +33,7 @@ export function RecordDetails({ row }: { row: Row }) {
               {proposals.map(({ clade, one }) => (
                 <li key={clade}>{t("details.proposal", { clade: String(clade), one })}</li>
               ))}
-            </ul>
+            </ul>,
           )}
         {scores &&
           item(
@@ -42,7 +42,7 @@ export function RecordDetails({ row }: { row: Row }) {
               <li>{t("details.coverage", { value: percent(scores.coverage) })}</li>
               <li>{t("details.evidence", { count: number(scores.evidence) })}</li>
               <li>{t("details.rival", { count: number(scores.rival) })}</li>
-            </ul>
+            </ul>,
           )}
       </div>
 
@@ -73,7 +73,7 @@ export function RecordDetails({ row }: { row: Row }) {
                 </li>
               ))}
             </ol>
-          )
+          ),
         )}
     </dl>
   );

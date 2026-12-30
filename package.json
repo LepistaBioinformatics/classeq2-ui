@@ -33,10 +33,11 @@
     },
     "linux": {
       "target": [
+        "deb",
         "AppImage"
       ],
       "category": "Science",
-      "maintainer": "Lepista Bioinformatics Lab",
+      "maintainer": "Lepista Bioinformatics Lab <LepistaBioinformatics@users.noreply.github.com>",
       "syncDesktopName": true,
       "icon": "build/icon.png"
     },

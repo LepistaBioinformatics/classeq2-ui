@@ -3,7 +3,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { HiOutlineSearch, HiX } from "react-icons/hi";
 import { useI18n } from "@/i18n";
-import { parseFilter, serializeFilter, serializeToken, TEXT_KEYS, type FilterToken, type TextKey } from "@/lib/results/filter";
+import {
+  parseFilter,
+  serializeFilter,
+  serializeToken,
+  TEXT_KEYS,
+  type FilterToken,
+  type TextKey,
+} from "@/lib/results/filter";
 import type { Ask } from "@/lib/results/protocol";
 import type { Suggestion } from "@/lib/results/store";
 
@@ -64,7 +71,7 @@ export function FilterBar({ filter, onChange, ask }: Props) {
     for (const token of added) {
       // `is:placed` and `is:refused` exclude each other.
       const same = next.findIndex((other) =>
-        token.kind === "is" ? other.kind === "is" : serializeToken(other) === serializeToken(token)
+        token.kind === "is" ? other.kind === "is" : serializeToken(other) === serializeToken(token),
       );
       if (same !== -1) next.splice(same, 1);
       next.push(token);

@@ -68,7 +68,7 @@ export function Explorer() {
         setStatus({ phase: "failed", name, failure });
       }
     },
-    [discard]
+    [discard],
   );
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function Explorer() {
       client.current?.dispose();
       openedPath.current = undefined;
     },
-    []
+    [],
   );
 
   const reset = () => {

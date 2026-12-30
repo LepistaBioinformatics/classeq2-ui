@@ -22,12 +22,7 @@ const REASONS = [
 
 export type Reason = (typeof REASONS)[number][0] | "leafReached" | "unknown";
 
-export const STATUSES: readonly Status[] = [
-  "IdentityFound",
-  "MaxResolutionReached",
-  "Inconclusive",
-  "Unclassifiable",
-];
+export const STATUSES: readonly Status[] = ["IdentityFound", "MaxResolutionReached", "Inconclusive", "Unclassifiable"];
 
 export function readCode(code: string): { status: Status | undefined; reason: Reason; message: string } {
   const at = code.indexOf(": ");

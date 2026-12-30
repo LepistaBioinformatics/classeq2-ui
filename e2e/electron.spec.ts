@@ -89,12 +89,22 @@ test("names what is wrong in a configuration, and keeps the ones that opened", a
 test("gives the page no way to the disk", async () => {
   const page = await start("--config", at("detect.yaml"));
   await expect(page.getByTestId("target")).toHaveCount(3);
-  const status = (address: string) => page.evaluate((url) => fetch(url).then((r) => r.status, () => 0), address);
+  const status = (address: string) =>
+    page.evaluate(
+      (url) =>
+        fetch(url).then(
+          (r) => r.status,
+          () => 0,
+        ),
+      address,
+    );
 
   expect(await page.evaluate(() => typeof (globalThis as any).require)).toBe("undefined");
   expect(await status("app://classeq/%2e%2e%2fpackage.json")).toBe(404);
   expect(await status("app://classeq/..%2f..%2fpackage.json")).toBe(404);
   expect(await status("app://classeq/placed?file=../state&database=xan-gyrb")).toBe(404);
   expect(await status(`file://${at("detect.yaml")}`)).toBe(0);
-  expect(await page.evaluate((file) => window.classeq!.open(file), at("annotations.yaml"))).toMatchObject({ ok: false });
+  expect(await page.evaluate((file) => window.classeq!.open(file), at("annotations.yaml"))).toMatchObject({
+    ok: false,
+  });
 });

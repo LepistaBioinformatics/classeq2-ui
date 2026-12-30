@@ -23,7 +23,8 @@ export const en = {
     cancel: "Cancel",
     failed: {
       empty: "{name} is empty.",
-      "not-a-result": "{name} is not a result of cls place. Choose the file given to its option -o, with the extension .yaml or .jsonl.",
+      "not-a-result":
+        "{name} is not a result of cls place. Choose the file given to its option -o, with the extension .yaml or .jsonl.",
       unreachable: "{name} could not be read. Check the address, and that its server lets other sites read it.",
       address: "The address in the link is not valid: {name}",
     },
@@ -33,15 +34,14 @@ export const en = {
     backToMonitor: "Back to the monitor",
     skipped: {
       one: "{count} record could not be read and was left out (line {line}). The file may have been cut short.",
-      other: "{count} records could not be read and were left out (the first at line {line}). The file may have been cut short.",
+      other:
+        "{count} records could not be read and were left out (the first at line {line}). The file may have been cut short.",
     },
     totals: {
       queries: "Queries",
       ofTotal: "of {total}",
       placed: "Placed",
-      onLeaf: "On one sequence",
       refused: "Refused",
-      share: "{share} of the queries shown",
       notKept: "Counted by the watcher, not kept",
     },
     views: { label: "View", taxon: "By taxon", sample: "By sample", table: "Records" },
@@ -55,9 +55,9 @@ export const en = {
     others: "other taxa",
     unnamed: "unnamed clade {clade}",
     refused: "refused",
-    page: "Records {from} to {to} of {total}",
-    previous: "Previous records",
-    next: "Next records",
+    page: "{from} to {to} of {total}",
+    previous: "Previous page",
+    next: "Next page",
   },
   columns: {
     query: "Query",
@@ -108,7 +108,6 @@ export const en = {
     IdentityFound: "On one sequence",
     MaxResolutionReached: "At a clade",
     Inconclusive: "Tied",
-    Unclassifiable: "Refused",
   },
   reasons: {
     leafReached: {

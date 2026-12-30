@@ -77,6 +77,25 @@ test("groups by sample and lists the records", async ({ page }) => {
   await expect(list.getByText("outside|Dyella_telluris|100")).toBeVisible();
 });
 
+test("shows the count of each status", async ({ page }) => {
+  await open(page, fixture("no-evidence-rule.jsonl"));
+  await expect(page.getByText("On one sequence: 18", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tied: 42", { exact: true })).toBeVisible();
+});
+
+test("cuts many samples in pages", async ({ page }) => {
+  const line = (n: number) =>
+    JSON.stringify({ query: `read${n}`, code: "Unclassifiable: Insufficient kmers coverage: 3" });
+  const text = Array.from({ length: 10_050 }, (_, n) => line(n + 1)).join("\n");
+  await open(page, { name: "many.jsonl", mimeType: "text/plain", buffer: Buffer.from(text) });
+  await page.getByRole("button", { name: "By sample" }).click();
+  await expect(page.getByText("1 to 10,000 of 10,050")).toBeVisible();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(groups(page).first()).toContainText("read10001");
+  await groups(page).first().click();
+  await expect(page.getByRole("heading", { name: "read10001" })).toBeVisible();
+});
+
 test("tells what is wrong with a file", async ({ page }) => {
   await open(page, { name: "reads.fasta", mimeType: "text/plain", buffer: Buffer.from(">a\nACGT\n") });
   await expect(page.getByRole("alert").filter({ hasText: "reads.fasta is not a result of cls place" })).toBeVisible();
@@ -84,7 +103,9 @@ test("tells what is wrong with a file", async ({ page }) => {
   await expect(page.getByText("none.yaml is empty.")).toBeVisible();
 
   const text = readFileSync(fixture("xan-gyrb.jsonl"), "utf8").slice(0, 5000);
-  await page.getByTestId("file").setInputFiles({ name: "cut.jsonl", mimeType: "text/plain", buffer: Buffer.from(text) });
+  await page
+    .getByTestId("file")
+    .setInputFiles({ name: "cut.jsonl", mimeType: "text/plain", buffer: Buffer.from(text) });
   await expect(page.getByText(/1 record could not be read .*line 8/)).toBeVisible();
 });
 
@@ -97,7 +118,12 @@ test("tells that an address cannot be read", async ({ page }) => {
 
 test("shows names as text", async ({ page }) => {
   const name = '<img src=x onerror="window.broken=1">';
-  const record = { query: name, code: "IdentityFound", annotations: [{ clade: 1, meta: [{ SciName: name }] }], placement: { status: "IdentityFound", clade: { id: 1, kind: "LEAF", name }, one: 1, rest: 0 } };
+  const record = {
+    query: name,
+    code: "IdentityFound",
+    annotations: [{ clade: 1, meta: [{ SciName: name }] }],
+    placement: { status: "IdentityFound", clade: { id: 1, kind: "LEAF", name }, one: 1, rest: 0 },
+  };
   await open(page, { name: "x.jsonl", mimeType: "text/plain", buffer: Buffer.from(JSON.stringify(record)) });
   await expect(groups(page).first()).toContainText(name);
   expect(await page.evaluate(() => "broken" in window)).toBe(false);

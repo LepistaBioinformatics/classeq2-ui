@@ -5,9 +5,10 @@ import { HiChevronLeft } from "react-icons/hi";
 import type { UrlState, View } from "@/hooks/use-url-state";
 import { useI18n } from "@/i18n";
 import type { Ask } from "@/lib/results/protocol";
-import type { Group, GroupBy, Selection, Summary, Taxon } from "@/lib/results/store";
+import type { Group, GroupBy, GroupPage, Selection, Summary, Taxon } from "@/lib/results/store";
 import { FilterBar } from "./FilterBar";
 import { GroupList } from "./GroupList";
+import { PAGE } from "./Pager";
 import { RecordTable } from "./RecordTable";
 import { TaxonName } from "./TaxonName";
 import { Totals } from "./Totals";
@@ -29,8 +30,9 @@ interface Shown {
   by?: GroupBy;
   selection: Selection;
   /** The groups, or the records when they are not grouped or a group is open. */
-  groups?: Group[];
+  groups?: GroupPage;
   open?: Group;
+  page: number;
 }
 
 export function ResultView({ ask, separators, url, update }: Props) {
@@ -40,44 +42,49 @@ export function ResultView({ ask, separators, url, update }: Props) {
   const separator = url.separator === "none" ? undefined : (url.separator ?? separators[0]);
   const by = view === "table" ? undefined : view;
   const [shown, setShown] = useState<Shown>();
+  // The page is that of one list: another filter or view starts at the first.
+  const list = JSON.stringify([filter, by, separator]);
+  const [turned, setTurned] = useState({ list, page: 0 });
+  const page = turned.list === list ? turned.page : 0;
   const [colours, setColours] = useState<ReadonlyMap<string, string>>(new Map());
 
   // A taxon keeps its colour whatever the filter: they are given once, to the
   // taxa with the most records of the whole result.
   useEffect(() => {
-    void ask("groups", { filter: "", by: "taxon" }).then((groups) =>
+    void ask("groups", { filter: "", by: "taxon" }, 0, COLOURS + 1).then(({ groups }) =>
       setColours(
         new Map(
           groups
             .filter(({ taxon }) => taxon!.kind !== "refused")
             .slice(0, COLOURS)
-            .map(({ key }, index) => [key, `var(--series-${index + 1})`])
-        )
-      )
+            .map(({ key }, index) => [key, `var(--series-${index + 1})`]),
+        ),
+      ),
     );
   }, [ask]);
 
   const colorOf = useMemo(
     () => (taxon: Taxon) =>
       taxon.kind === "refused" ? "var(--series-refused)" : (colours.get(taxon.key) ?? "var(--series-other)"),
-    [colours]
+    [colours],
   );
 
   useEffect(() => {
     let current = true;
     const selection: Selection = { filter, by, separator, group: by && group };
-    const key = JSON.stringify(selection);
+    const key = JSON.stringify([selection, page]);
 
-    void Promise.all([ask("summary", filter), by ? ask("groups", { filter, by, separator }) : undefined]).then(
-      ([summary, groups]) => {
-        if (!current) return;
-        setShown({ key, summary, by, selection, groups, open: groups?.find((item) => item.key === group) });
-      }
-    );
+    void Promise.all([
+      ask("summary", filter),
+      by ? ask("groups", selection, page * PAGE, (page + 1) * PAGE) : undefined,
+    ]).then(([summary, groups]) => {
+      if (!current) return;
+      setShown({ key, summary, by, selection, groups, open: groups?.open, page });
+    });
     return () => {
       current = false;
     };
-  }, [ask, filter, by, separator, group]);
+  }, [ask, filter, by, separator, group, page]);
 
   if (!shown) return null;
   const { summary, groups, open } = shown;
@@ -90,7 +97,11 @@ export function ResultView({ ask, separators, url, update }: Props) {
       <FilterBar filter={filter} onChange={(next) => update({ filter: next })} ask={ask} />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="group" aria-label={t("results.views.label")} className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
+        <div
+          role="group"
+          aria-label={t("results.views.label")}
+          className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800"
+        >
           {VIEWS.map((item) => (
             <button
               key={item}
@@ -98,7 +109,9 @@ export function ResultView({ ask, separators, url, update }: Props) {
               aria-pressed={view === item}
               onClick={() => update({ view: item, group: undefined })}
               className={`cursor-pointer rounded-md px-3 py-1 text-sm ${
-                view === item ? "bg-surface font-semibold shadow-sm dark:bg-gray-700" : "muted hover:text-gray-900 dark:hover:text-white"
+                view === item
+                  ? "bg-surface font-semibold shadow-sm dark:bg-gray-700"
+                  : "muted hover:text-gray-900 dark:hover:text-white"
               }`}
             >
               {t(`results.views.${item}`)}
@@ -131,9 +144,7 @@ export function ResultView({ ask, separators, url, update }: Props) {
               {t(`results.allGroups.${by}`)}
             </button>
             {open && (
-              <h2 className="truncate font-semibold">
-                {open.taxon ? <TaxonName taxon={open.taxon} /> : open.label}
-              </h2>
+              <h2 className="truncate font-semibold">{open.taxon ? <TaxonName taxon={open.taxon} /> : open.label}</h2>
             )}
           </div>
         )}
@@ -153,7 +164,10 @@ export function ResultView({ ask, separators, url, update }: Props) {
       ) : (
         <GroupList
           key={shown.key}
-          groups={groups!}
+          groups={groups!.groups}
+          total={groups!.total}
+          page={shown.page}
+          onTurn={(to) => setTurned({ list, page: to })}
           matched={summary.matched}
           colorOf={colorOf}
           onOpen={(key) => update({ group: key }, true)}

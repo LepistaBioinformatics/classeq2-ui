@@ -48,7 +48,7 @@ function build(locale: Locale) {
     },
     t: (key: MessageKey, params: Record<string, string | number> = {}) =>
       lookup(locale, key, params.count).replace(/\{(\w+)\}/g, (whole, name) =>
-        name in params ? show(params[name]) : whole
+        name in params ? show(params[name]) : whole,
       ),
     /** `t` for messages whose placeholders are filled with elements. */
     rich: (key: MessageKey, params: Record<string, ReactNode>) =>

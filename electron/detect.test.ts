@@ -78,10 +78,22 @@ describe("Follower", () => {
     expect((await follower.poll()).changed).toBe(false);
   });
 
+  it("keeps a notice whose minReads was changed afterwards", async () => {
+    const text = readFileSync(at("detect.yaml"), "utf8");
+    writeFileSync(at("detect.yaml"), text.replace("minReads: 160", "minReads: 900"));
+    const follower = await follow();
+    await follower.poll();
+    expect(follower.snapshot.targets[0]).toMatchObject({ reads: 184, minReads: 900 });
+    expect(follower.snapshot.targets[0].notice).toBeTruthy();
+  });
+
   it("tells a new notice once", async () => {
     const follower = await follow();
     await follower.poll();
-    editState((state) => state.notices.push({ ...state.notices[0], target: "Xanthomonas oryzae", clades: [70], time: "later" }), 200);
+    editState(
+      (state) => state.notices.push({ ...state.notices[0], target: "Xanthomonas oryzae", clades: [70], time: "later" }),
+      200,
+    );
 
     expect((await follower.poll()).raised.map(({ target }) => target)).toEqual(["Xanthomonas oryzae"]);
     editState((state) => state.files.push({ ...state.files[0], name: "b.fasta" }), 300);

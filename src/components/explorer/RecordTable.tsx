@@ -2,15 +2,14 @@
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef, useState } from "react";
-import { HiChevronLeft, HiChevronRight } from "react-icons/hi";
+import { HiChevronRight } from "react-icons/hi";
 import { useI18n } from "@/i18n";
 import type { Ask } from "@/lib/results/protocol";
 import type { Row, Selection } from "@/lib/results/store";
+import { PAGE, Pager } from "./Pager";
 import { RecordDetails } from "./RecordDetails";
 import { TaxonName } from "./TaxonName";
 
-/** Browsers limit the height of an element, so a long list is cut in pages. */
-const PAGE = 10_000;
 const CHUNK = 100;
 
 const COLUMNS =
@@ -45,7 +44,7 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
       if (asked.current.has(chunk)) continue;
       asked.current.add(chunk);
       void ask("rows", selection, chunk * CHUNK, (chunk + 1) * CHUNK).then(({ rows }) =>
-        setChunks((known) => new Map(known).set(chunk, rows))
+        setChunks((known) => new Map(known).set(chunk, rows)),
       );
     }
   }, [ask, selection, first, last]);
@@ -123,31 +122,7 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
         </div>
       </div>
 
-      {total > PAGE && (
-        <div className="flex items-center justify-end gap-2 border-t border-gray-200 px-3 py-1.5 text-sm dark:border-gray-700">
-          <span className="muted tabular-nums">
-            {t("results.page", { from: start + 1, to: start + count, total })}
-          </span>
-          <button
-            type="button"
-            className="button-quiet"
-            aria-label={t("results.previous")}
-            disabled={page === 0}
-            onClick={() => turn(page - 1)}
-          >
-            <HiChevronLeft aria-hidden className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            className="button-quiet"
-            aria-label={t("results.next")}
-            disabled={start + count >= total}
-            onClick={() => turn(page + 1)}
-          >
-            <HiChevronRight aria-hidden className="h-5 w-5" />
-          </button>
-        </div>
-      )}
+      <Pager page={page} total={total} onTurn={turn} />
     </div>
   );
 }

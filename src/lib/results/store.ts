@@ -51,6 +51,14 @@ export interface Group {
   parts?: { taxon: Taxon; count: number }[];
 }
 
+/** A part of the groups: with whole names there may be as many as records. */
+export interface GroupPage {
+  total: number;
+  groups: Group[];
+  /** The group of the selection, wherever it is in the order. */
+  open?: Group;
+}
+
 export interface Selection {
   filter: string;
   by?: GroupBy;
@@ -105,6 +113,8 @@ export function taxonOf(record: Pick<ResultRecord, "placed" | "annotations" | "c
   };
 }
 
+const ORDER = new Intl.Collator("en", { numeric: true });
+
 /** Distinct values, each known by a number. */
 class Table<T> {
   readonly values: T[] = [];
@@ -148,6 +158,7 @@ export class ResultStore {
   private readonly lineageKeys = new Map<Annotation[], Map<string, number>>();
 
   private lastMatch?: { filter: string; indexes: Uint32Array };
+  private lastGroups?: { key: string; groups: Group[] };
 
   get size(): number {
     return this.queries.length;
@@ -156,6 +167,7 @@ export class ResultStore {
   add(record: ResultRecord): void {
     const index = this.queries.length;
     this.lastMatch = undefined;
+    this.lastGroups = undefined;
     this.queries.push(record.query);
 
     const code = record.placed ? record.code : record.code.replace(`"${record.query}"`, QUERY_MARK);
@@ -294,7 +306,19 @@ export class ResultStore {
   }
 
   /** Groups in decreasing number of records; the refused ones come last. */
-  groups({ filter, by = "taxon", separator }: Selection): Group[] {
+  groups({ filter, by = "taxon", separator, group }: Selection, start: number, end: number): GroupPage {
+    const key = JSON.stringify([filter, by, separator]);
+    if (this.lastGroups?.key !== key) this.lastGroups = { key, groups: this.group(filter, by, separator) };
+    const { groups } = this.lastGroups;
+
+    return {
+      total: groups.length,
+      groups: groups.slice(start, end),
+      open: group === undefined ? undefined : groups.find((item) => item.key === group),
+    };
+  }
+
+  private group(filter: string, by: GroupBy, separator: string | undefined): Group[] {
     const groups = new Map<string, { group: Group; parts: Map<string, { taxon: Taxon; count: number }> }>();
 
     for (const index of this.match(filter)) {
@@ -321,23 +345,18 @@ export class ResultStore {
       }
     }
 
-    const refusedLast = (a?: Taxon, b?: Taxon) =>
-      Number(a?.kind === "refused") - Number(b?.kind === "refused");
+    const refusedLast = (a?: Taxon, b?: Taxon) => Number(a?.kind === "refused") - Number(b?.kind === "refused");
 
     return [...groups.values()]
       .map(({ group, parts }) =>
         by === "sample"
           ? {
               ...group,
-              parts: [...parts.values()].sort(
-                (a, b) => refusedLast(a.taxon, b.taxon) || b.count - a.count
-              ),
+              parts: [...parts.values()].sort((a, b) => refusedLast(a.taxon, b.taxon) || b.count - a.count),
             }
-          : group
+          : group,
       )
-      .sort(
-        (a, b) => refusedLast(a.taxon, b.taxon) || b.count - a.count || a.label.localeCompare(b.label)
-      );
+      .sort((a, b) => refusedLast(a.taxon, b.taxon) || b.count - a.count || ORDER.compare(a.label, b.label));
   }
 
   rows(selection: Selection, start: number, end: number): { total: number; rows: Row[] } {

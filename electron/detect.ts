@@ -183,7 +183,7 @@ function matchClades(target: Target, annotations: Tagged[]): Tagged[] {
 
   const same = (a: string | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
   return annotations.filter(
-    ({ name, rank }) => same(name, target.name!) && (target.rank === undefined || same(rank, target.rank))
+    ({ name, rank }) => same(name, target.name!) && (target.rank === undefined || same(rank, target.rank)),
   );
 }
 
@@ -192,7 +192,7 @@ function viewTarget(
   database: string,
   annotations: Tagged[],
   state: StateFile | undefined,
-  report: CladeView[]
+  report: CladeView[],
 ): TargetView {
   const matched = matchClades(target, annotations);
   const ids = new Set(matched.map(({ clade }) => clade));
@@ -203,12 +203,13 @@ function viewTarget(
   const counts = state.clades[database] ?? {};
   const sum = (clades: number[]) => clades.reduce((total, clade) => total + (counts[clade]?.reads ?? 0), 0);
 
+  // As in the watcher, a notice is known by its clades: it stands when the user
+  // changes `minReads` later.
   const notice = state.notices.find(
     (item) =>
       item.database === database &&
-      item.minReads === target.minReads &&
       item.clades.length > 0 &&
-      (ids.size > 0 ? item.clades.every((clade) => ids.has(clade)) : item.target === label)
+      (ids.size > 0 ? item.clades.every((clade) => ids.has(clade)) : item.target === label),
   );
   if (notice) return { ...view, label: notice.target, reads: sum(notice.clades), notice: notice.time };
 
@@ -339,7 +340,7 @@ export class Follower {
     }
 
     return this.config.databases.flatMap(({ name, targets }) =>
-      targets.map((target) => viewTarget(target, name, this.annotations!.get(name) ?? [], state, report))
+      targets.map((target) => viewTarget(target, name, this.annotations!.get(name) ?? [], state, report)),
     );
   }
 

@@ -20,9 +20,9 @@ export function Totals({ summary, refusedElsewhere }: { summary: Summary; refuse
         {label}
         <StatusDots status={status} className="ml-2" />
       </dt>
-      <dd>
-        <span className="text-xl font-semibold tabular-nums">{number(value)}</span>
-        {aside && <span className="muted ml-2 text-sm tabular-nums">{aside}</span>}
+      <dd className="mb-1 flex flex-wrap items-baseline gap-x-2 lg:mt-0.5 lg:mb-1.5">
+        <span className="text-2xl leading-tight font-semibold tracking-tight lg:text-[2rem]">{number(value)}</span>
+        {aside && <span className="muted text-sm tabular-nums">{aside}</span>}
       </dd>
       {notes.map(({ text, status }) => (
         <dd key={text} className="muted text-xs tabular-nums">

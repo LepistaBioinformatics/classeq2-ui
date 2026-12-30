@@ -163,6 +163,19 @@ test("draws the result of a record, and tells it on hover", async ({ page }) => 
   await expect(page.getByTestId("records").locator('[data-dots="1"]').first()).toBeVisible();
 });
 
+test("puts the totals beside the records on a large screen, and above them on a small one", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  const totals = page.getByRole("complementary");
+  const filter = page.getByTestId("filter");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(totals).toContainText("1,007");
+  let [a, b] = [(await totals.boundingBox())!, (await filter.boundingBox())!];
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x);
+  await page.setViewportSize({ width: 800, height: 800 });
+  [a, b] = [(await totals.boundingBox())!, (await filter.boundingBox())!];
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y);
+});
+
 test("shows the count of each status", async ({ page }) => {
   await open(page, fixture("no-evidence-rule.jsonl"));
   await expect(page.getByText("On one sequence: 18", { exact: true })).toBeVisible();

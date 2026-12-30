@@ -114,7 +114,7 @@ export function Explorer() {
   const fromMonitor = url.refused !== undefined && window.classeq !== undefined;
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-4 pb-4">
+    <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-3 px-4 pb-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h1 className="min-w-0 truncate font-semibold" title={loaded.name}>
           {loaded.name}

@@ -34,7 +34,7 @@ export function Totals({ summary, refusedElsewhere }: { summary: Summary; refuse
   );
 
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-3">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-3 lg:grid-cols-1 lg:gap-y-7">
       {figure(
         t("results.totals.queries"),
         matched,

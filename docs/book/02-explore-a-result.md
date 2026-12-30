@@ -64,7 +64,8 @@ depend on how much of the gene tells it apart.
 **The sample of a query** is the start of its name, up to a character that you
 choose in "Sample name ends at the first". The explorer offers the characters
 found in the names. For `ERR3219706.152`, choose the full stop. With "whole
-name" each query is a sample.
+name" each query is a sample. How to name the reads, and how to see several
+samples in one result, is in [chapter 5](/docs/book/05-prepare-your-data.md).
 
 ![The view by sample](/docs/images/by-sample.png)
 

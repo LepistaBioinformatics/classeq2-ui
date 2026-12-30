@@ -1,4 +1,4 @@
-# 5. Development
+# 6. Development
 
 [🏠 Home](/README.md)
 
@@ -6,7 +6,7 @@
 
 ---
 
-## 5.1 The code
+## 6.1 The code
 
 One Next.js static export serves both the site and the desktop application.
 
@@ -33,7 +33,7 @@ The second opens the window on the same development server. A change of the page
 appears in it at once, and a change under `electron/` opens it again. It keeps
 its settings apart from those of the installed application.
 
-## 5.2 What it takes from classeq2
+## 6.2 What it takes from classeq2
 
 The interface depends on formats that do not change inside a major version of
 classeq2:
@@ -53,7 +53,7 @@ classeq2 gains a message, add it to `reasons.ts`, to each file of `locales/` and
 [3.2](/docs/book/03-what-the-screen-says.md#32-the-labels) of this book; until
 then its label is "Other".
 
-## 5.3 Tests
+## 6.3 Tests
 
 ```bash
 yarn typecheck
@@ -70,7 +70,7 @@ watcher, are in English in every language.
 The unit tests compare the counts of the explorer with the report expected for
 the sample of the `xan-gyrb` database.
 
-## 5.4 Publish
+## 6.4 Publish
 
 - **The site:** a merge to `main` runs the tests and publishes it.
 - **The desktop application:** a tag `vX.Y.Z`, equal to the `version` of
@@ -80,4 +80,4 @@ the sample of the `xan-gyrb` database.
 
 ---
 
-[◀️ Prev | Monitor a Detection](/docs/book/04-monitor-a-detection.md)
+[◀️ Prev | Prepare Your Data](/docs/book/05-prepare-your-data.md)

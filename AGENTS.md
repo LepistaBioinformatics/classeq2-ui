@@ -5,7 +5,7 @@ The user interface of [classeq2](https://github.com/LepistaBioinformatics/classe
 - **Explorer** (`src/components/explorer/`, `src/lib/results/`): opens a result of `cls place`. In the browser, as a static site, and in the desktop application.
 - **Monitor** (`src/components/monitor/`, `electron/`): follows, starts and stops `cls-watcher detect`. Only in the desktop application.
 
-The code, the formats taken from classeq2, the tests and the releases are described in [docs/book/05-development.md](docs/book/05-development.md).
+The code, the formats taken from classeq2, the tests and the releases are described in [docs/book/06-development.md](docs/book/06-development.md).
 
 ## Rules
 

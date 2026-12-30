@@ -62,6 +62,23 @@ export interface MonitorConfig {
 /** `waiting`: no file was processed yet. `unreachable`: the output directory is not there. */
 export type MonitorPhase = "waiting" | "unreachable" | "following";
 
+/** `missing`: the program was not found. `failed`: it ended by itself, with an error. */
+export type WatcherState = "missing" | "stopped" | "running" | "stopping" | "failed";
+
+export interface WatcherView {
+  state: WatcherState;
+  /** Started by this application, which may then stop it. */
+  own: boolean;
+  pid?: number;
+  program?: string;
+  version?: string;
+  /** The version leaves out reads. */
+  outdated: boolean;
+  error?: string;
+  /** The last lines of the log; empty when the watcher was started elsewhere. */
+  log: string[];
+}
+
 export interface MonitorSnapshot {
   config: MonitorConfig;
   phase: MonitorPhase;
@@ -73,7 +90,11 @@ export interface MonitorSnapshot {
   clades: CladeView[];
 }
 
-export type OpenResult = { ok: true; snapshot: MonitorSnapshot } | { ok: false; error: string };
+export interface MonitorView extends MonitorSnapshot {
+  watcher: WatcherView;
+}
+
+export type OpenResult = { ok: true; snapshot: MonitorView } | { ok: false; error: string };
 
 /** The functions that the preload script gives to the page. */
 export interface DesktopBridge {
@@ -84,7 +105,13 @@ export interface DesktopBridge {
   /** Asks for the directory from which the watcher was started. */
   chooseBase: () => Promise<OpenResult | null>;
   close: () => Promise<void>;
-  onSnapshot: (listener: (snapshot: MonitorSnapshot) => void) => () => void;
+  /** Starts the watcher with the open configuration. */
+  startWatcher: () => Promise<OpenResult | null>;
+  /** Stops it, if it was started here. */
+  stopWatcher: () => Promise<OpenResult | null>;
+  /** Asks where the program is. */
+  chooseWatcher: () => Promise<OpenResult | null>;
+  onSnapshot: (listener: (snapshot: MonitorView) => void) => () => void;
 }
 
 declare global {

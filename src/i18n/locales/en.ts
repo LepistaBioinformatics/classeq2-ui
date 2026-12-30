@@ -2,6 +2,7 @@ export const en = {
   shell: {
     explorer: "Explorer",
     monitor: "Monitor",
+    docs: "Documentation",
     book: "classeq2 book",
     source: "Source code",
     lab: "Lepista Bioinformatics Lab",

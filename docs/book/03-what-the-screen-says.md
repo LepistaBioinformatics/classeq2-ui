@@ -63,7 +63,7 @@ annotations ([3.7](https://github.com/LepistaBioinformatics/classeq2/blob/main/d
 record placed on a clade without a name takes the name of the nearest named
 clade above it, and the details give the number of the clade itself.
 
-"Unnamed clade" means that no clade of the lineage has a name. When every record
+"unnamed clade", with its number, means that no clade of the lineage has a name. When every record
 is so, the run had no annotations: place the sequences again with `-a`.
 
 ## 3.4 The numbers

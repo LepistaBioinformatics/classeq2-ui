@@ -122,7 +122,8 @@ https://lepistabioinformatics.github.io/classeq2-ui/?p=https://example.org/resul
 ```
 
 The server has to let other sites read the file (the header
-`Access-Control-Allow-Origin`).
+`Access-Control-Allow-Origin`). The address has to begin with `https`: the site
+is served that way, and browsers block the rest.
 
 ---
 

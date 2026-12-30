@@ -8,6 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const BOOK = "https://github.com/LepistaBioinformatics/classeq2/tree/main/docs";
 const SOURCE = "https://github.com/LepistaBioinformatics/classeq2-ui";
+const DOCS = `${SOURCE}/blob/main/docs/README.md`;
 const LAB = "https://lepista.com.br";
 
 /** The page fills the window; each view scrolls its own content. */
@@ -29,23 +30,24 @@ export function Shell({ children }: { children: ReactNode }) {
     </Link>
   );
   const outside = (href: string, label: string) => (
-    <a href={href} target="_blank" rel="noreferrer" className="muted hidden hover:underline md:inline">
+    <a href={href} target="_blank" rel="noreferrer" className="muted hidden hover:underline lg:inline">
       {label}
     </a>
   );
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex shrink-0 items-center gap-3 px-4 py-2.5 sm:px-6">
-        <Link href="/" className="mr-2 flex items-center gap-2.5 text-lg font-semibold whitespace-nowrap">
+      <header className="flex shrink-0 items-center gap-1 px-4 py-2.5 sm:gap-3 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold whitespace-nowrap">
           <Mark />
           classeq2 UI
         </Link>
-        <nav className="flex gap-1">
+        <nav className="flex gap-1 sm:ml-2">
           {page("/", t("shell.explorer"), !onMonitor)}
           {page("/monitor/", t("shell.monitor"), onMonitor)}
         </nav>
         <div className="ml-auto flex items-center gap-5 text-sm">
+          {outside(DOCS, t("shell.docs"))}
           {outside(BOOK, t("shell.book"))}
           {outside(SOURCE, t("shell.source"))}
           {outside(LAB, t("shell.lab"))}

@@ -138,6 +138,31 @@ for (const [width, reduced] of [
   });
 }
 
+test("draws the result of a record, and tells it on hover", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  const records = page.getByTestId("filter").getByRole("button", { name: "Records" });
+  await records.click();
+  const dots = (query: string) =>
+    page.getByRole("button", { name: `Show the details of ${query}`, exact: true }).locator("[data-dots]");
+  await expect(dots("reference|Xanthomonas_citri|6")).toHaveAttribute("data-dots", "3");
+  await expect(dots("reference|Xanthomonas_citri|1")).toHaveAttribute("data-dots", "2");
+  await expect(page.getByTestId("records").getByText("Leaf reached")).toHaveCount(0);
+
+  await dots("reference|Xanthomonas_citri|6").hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Leaf reached");
+  await dots("reference|Xanthomonas_citri|1").hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Evidence below threshold");
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Refused", exact: true }).click();
+  await expect(page.getByTestId("records").locator("[data-dots]").first()).toHaveAttribute("data-dots", "0");
+
+  await open(page, fixture("no-evidence-rule.jsonl"));
+  await records.click();
+  await expect(page.getByTestId("records").locator('[data-dots="1"]').first()).toBeVisible();
+});
+
 test("shows the count of each status", async ({ page }) => {
   await open(page, fixture("no-evidence-rule.jsonl"));
   await expect(page.getByText("On one sequence: 18", { exact: true })).toBeVisible();

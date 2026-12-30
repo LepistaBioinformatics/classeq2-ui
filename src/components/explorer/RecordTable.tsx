@@ -8,12 +8,13 @@ import type { Ask } from "@/lib/results/protocol";
 import type { Row, Selection } from "@/lib/results/store";
 import { PAGE, Pager } from "./Pager";
 import { RecordDrawer } from "./RecordDrawer";
+import { StatusDots } from "./StatusDots";
 import { TaxonName } from "./TaxonName";
 
 const CHUNK = 100;
 
 const COLUMNS =
-  "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-3 px-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_5rem_5rem_1.25rem]";
+  "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem_1.25rem] gap-x-3 px-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_5rem_5rem_5rem_5rem_1.25rem]";
 
 /** Give it a `key` of its selection: a new selection starts a new table. */
 export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Selection; total: number }) {
@@ -21,6 +22,7 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
   const [page, setPage] = useState(0);
   const [chunks, setChunks] = useState<ReadonlyMap<number, Row[]>>(new Map());
   const [opened, setOpened] = useState<Row>();
+  const [tip, setTip] = useState<{ text: string; left: number; top: number }>();
   const asked = useRef(new Set<number>());
   const box = useRef<HTMLDivElement>(null);
 
@@ -59,14 +61,14 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
       <div className={`${COLUMNS} muted border-b border-gray-200 py-2 text-xs dark:border-gray-700`}>
         <span>{t("columns.query")}</span>
         <span>{t("columns.taxon")}</span>
-        <span className="hidden md:block">{t("columns.result")}</span>
+        <span>{t("columns.result")}</span>
         <span className="hidden text-right md:block">{t("columns.clade")}</span>
         <span className="hidden text-right md:block">{t("columns.coverage")}</span>
         <span className="hidden text-right md:block">{t("columns.evidence")}</span>
         <span />
       </div>
 
-      <div ref={box} data-testid="records" className="min-h-0 flex-1 overflow-auto">
+      <div ref={box} data-testid="records" className="min-h-0 flex-1 overflow-auto" onScroll={() => setTip(undefined)}>
         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
           {items.map((item) => {
             const at = start + item.index;
@@ -82,6 +84,7 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
                   disabled={!row}
                   aria-haspopup="dialog"
                   aria-label={row && t("details.open", { query: row.query })}
+                  aria-description={row && t(`reasons.${row.reason}.label`)}
                   onClick={() => setOpened(row)}
                   className={`${COLUMNS} h-10 w-full cursor-pointer items-center text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800 ${
                     row && row === opened ? "bg-gray-100 dark:bg-gray-700" : ""
@@ -95,7 +98,17 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
                       <span className="truncate">
                         <TaxonName taxon={row.taxon} />
                       </span>
-                      <span className="muted hidden truncate md:block">{t(`reasons.${row.reason}.label`)}</span>
+                      <span
+                        className="flex h-full items-center"
+                        onPointerEnter={(event) => {
+                          if (event.pointerType === "touch") return;
+                          const { left, top, height } = event.currentTarget.getBoundingClientRect();
+                          setTip({ text: t(`reasons.${row.reason}.label`), left, top: top + height / 2 });
+                        }}
+                        onPointerLeave={() => setTip(undefined)}
+                      >
+                        <StatusDots status={row.status} />
+                      </span>
                       <span className="hidden text-right tabular-nums md:block">{row.clade}</span>
                       <span className="hidden text-right tabular-nums md:block">
                         {row.scores && percent(row.scores.coverage)}
@@ -114,6 +127,15 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
       </div>
 
       <Pager page={page} total={total} onTurn={turn} />
+      {tip && (
+        <div
+          role="tooltip"
+          className="pointer-events-none fixed z-30 -translate-x-full -translate-y-1/2 rounded-md bg-gray-800 px-2.5 py-1 text-xs whitespace-nowrap text-white shadow-lg dark:bg-gray-100 dark:text-gray-900"
+          style={{ left: tip.left - 8, top: tip.top }}
+        >
+          {tip.text}
+        </div>
+      )}
       {opened && <RecordDrawer row={opened} onClosed={() => setOpened(undefined)} />}
     </div>
   );

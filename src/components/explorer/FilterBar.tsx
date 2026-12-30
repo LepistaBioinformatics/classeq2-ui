@@ -215,9 +215,7 @@ export function FilterBar({ filter, onChange, ask, footer }: Props) {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-1 pb-3">
-        {footer}
-      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-1 pb-3">{footer}</div>
     </div>
   );
 }

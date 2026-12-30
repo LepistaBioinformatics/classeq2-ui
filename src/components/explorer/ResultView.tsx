@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { HiChevronLeft } from "react-icons/hi";
-import type { UrlState, View } from "@/hooks/use-url-state";
+import { readSort, writeSort, type UrlState, type View } from "@/hooks/use-url-state";
 import { useI18n } from "@/i18n";
 import type { Ask } from "@/lib/results/protocol";
 import type { Group, GroupBy, GroupPage, Selection, Summary, Taxon } from "@/lib/results/store";
@@ -170,7 +170,14 @@ export function ResultView({ ask, separators, url, update }: Props) {
             )}
           </div>
         ) : showsRecords ? (
-          <RecordTable key={shown.key} ask={ask} selection={shown.selection} total={total} />
+          <RecordTable
+            key={shown.key}
+            ask={ask}
+            selection={shown.selection}
+            total={total}
+            sort={readSort(url.sort)}
+            onSort={(sort) => update({ sort: writeSort(sort) })}
+          />
         ) : (
           <GroupList
             key={shown.key}

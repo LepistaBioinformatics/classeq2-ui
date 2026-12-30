@@ -1,3 +1,4 @@
+import { NAMES, type Sort } from "../sort";
 import { compare, parseFilter, type FilterToken, type TextKey } from "./filter";
 import { readCode, STATUSES, type Reason } from "./reasons";
 import type { Annotation, Leaf, Proposal, ResultRecord, Scores, Status } from "./types";
@@ -37,6 +38,9 @@ export interface Summary {
   /** Why the refused records were refused, the most common first. */
   refusals: { reason: Reason; count: number }[];
 }
+
+export const COLUMNS = ["query", "taxon", "result", "clade", "coverage", "evidence"] as const;
+export type Column = (typeof COLUMNS)[number];
 
 export type GroupBy = "taxon" | "sample";
 
@@ -113,8 +117,6 @@ export function taxonOf(record: Pick<ResultRecord, "placed" | "annotations" | "c
   };
 }
 
-const ORDER = new Intl.Collator("en", { numeric: true });
-
 /** Distinct values, each known by a number. */
 class Table<T> {
   readonly values: T[] = [];
@@ -129,6 +131,18 @@ class Table<T> {
     }
     return id;
   }
+}
+
+/** For each value, its place in the order of all of them. Equal values share a place. */
+function places<T>(values: readonly T[], compareValues: (a: T, b: T) => number): Float64Array {
+  const order = Uint32Array.from(values.keys()).sort((a, b) => compareValues(values[a], values[b]));
+  const result = new Float64Array(values.length);
+  let place = 0;
+  order.forEach((index, at) => {
+    if (at > 0 && compareValues(values[order[at - 1]], values[index]) !== 0) place += 1;
+    result[index] = place;
+  });
+  return result;
 }
 
 /** Stands for the quoted name of the query in a message that repeats it. */
@@ -159,6 +173,8 @@ export class ResultStore {
 
   private lastMatch?: { filter: string; indexes: Uint32Array };
   private lastGroups?: { key: string; groups: Group[] };
+  private lastOrder?: { key: string; indexes: Uint32Array };
+  private readonly ranks = new Map<Column, ArrayLike<number>>();
 
   get size(): number {
     return this.queries.length;
@@ -168,6 +184,8 @@ export class ResultStore {
     const index = this.queries.length;
     this.lastMatch = undefined;
     this.lastGroups = undefined;
+    this.lastOrder = undefined;
+    this.ranks.clear();
     this.queries.push(record.query);
 
     const code = record.placed ? record.code : record.code.replace(`"${record.query}"`, QUERY_MARK);
@@ -356,11 +374,66 @@ export class ResultStore {
             }
           : group,
       )
-      .sort((a, b) => refusedLast(a.taxon, b.taxon) || b.count - a.count || ORDER.compare(a.label, b.label));
+      .sort((a, b) => refusedLast(a.taxon, b.taxon) || b.count - a.count || NAMES.compare(a.label, b.label));
   }
 
-  rows(selection: Selection, start: number, end: number): { total: number; rows: Row[] } {
-    const selected = this.select(selection);
+  /** The place of each record in a column, as a number; NaN when it has no value there. */
+  private rank(column: Column): ArrayLike<number> {
+    let ranks = this.ranks.get(column);
+    if (!ranks) {
+      ranks = this.rankOf(column);
+      this.ranks.set(column, ranks);
+    }
+    return ranks;
+  }
+
+  private rankOf(column: Column): ArrayLike<number> {
+    switch (column) {
+      case "coverage":
+        return this.coverage;
+      case "evidence":
+        return this.evidence;
+      case "clade":
+        return Float64Array.from(this.cladeIds, (clade) => (clade === -1 ? NaN : clade));
+      case "query":
+        // The slow one: about 3 seconds for a million names.
+        return places(this.queries, NAMES.compare);
+      case "taxon": {
+        const of = places(
+          this.lineages.values.map(({ taxon }) => taxon.label),
+          NAMES.compare,
+        );
+        const taxa = this.lineages.values.map(({ taxon }, id) => (taxon.kind === "refused" ? NaN : of[id]));
+        return Float64Array.from(this.lineageIds, (id) => taxa[id]);
+      }
+      case "result": {
+        // As drawn: the more resolved, the higher. The same status goes by its reason.
+        const of = places(this.codes.values, (a, b) => {
+          const level = ({ status }: { status?: Status }) => (status ? -STATUSES.indexOf(status) : -STATUSES.length);
+          return level(a) - level(b) || NAMES.compare(a.reason, b.reason);
+        });
+        return Float64Array.from(this.codeIds, (id) => of[id]);
+      }
+    }
+  }
+
+  /** Records without a value come last in both directions; equal ones keep the order of the file. */
+  private order(selection: Selection, sort: Sort<Column>): Uint32Array {
+    const key = JSON.stringify([selection, sort]);
+    if (this.lastOrder?.key !== key) {
+      const ranks = this.rank(sort.column);
+      const sign = sort.descending ? -1 : 1;
+      const values = Float64Array.from(ranks, (rank) => (Number.isNaN(rank) ? Infinity : sign * rank));
+      const indexes = this.select(selection)
+        .slice()
+        .sort((a, b) => values[a] - values[b] || a - b);
+      this.lastOrder = { key, indexes };
+    }
+    return this.lastOrder.indexes;
+  }
+
+  rows(selection: Selection, start: number, end: number, sort?: Sort<Column>): { total: number; rows: Row[] } {
+    const selected = sort ? this.order(selection, sort) : this.select(selection);
     return { total: selected.length, rows: Array.from(selected.subarray(start, end), (index) => this.row(index)) };
   }
 

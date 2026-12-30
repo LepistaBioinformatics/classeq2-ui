@@ -93,7 +93,15 @@ export function Explorer() {
     discard();
     setStatus({ phase: "idle" });
     openedPath.current = undefined;
-    update({ view: "taxon", filter: "", group: undefined, separator: undefined, path: undefined, refused: undefined });
+    update({
+      view: "taxon",
+      filter: "",
+      group: undefined,
+      separator: undefined,
+      sort: undefined,
+      path: undefined,
+      refused: undefined,
+    });
   };
 
   if (!loaded) {

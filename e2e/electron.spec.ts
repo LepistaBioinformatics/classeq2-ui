@@ -58,6 +58,11 @@ test("follows a run from before the first file, and opens its records", async ()
   await expect(page.getByTestId("notices")).toContainText("Xanthomonas citri reached 184 reads at sample.fasta");
   await expect(page.getByTestId("clades").getByRole("row", { name: /albilineans/ })).toContainText("200");
   expect(await shown()).toEqual(["Target found: Xanthomonas citri"]);
+  const clades = page.getByTestId("clades");
+  await clades.getByRole("button", { name: "Name" }).click();
+  await expect(clades.getByRole("columnheader", { name: /^Name/ })).toHaveAttribute("aria-sort", "ascending");
+  const names = await clades.locator("tbody td:first-child").allTextContents();
+  expect(names).toEqual(names.toSorted((one, other) => one.localeCompare(other)));
 
   await page.getByRole("link", { name: /Open the 1,007 records/ }).click();
   await expect(page.getByTestId("groups").getByRole("button")).toHaveCount(6);

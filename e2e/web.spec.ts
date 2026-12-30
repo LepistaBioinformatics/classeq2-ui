@@ -176,6 +176,31 @@ test("puts the totals beside the records on a large screen, and above them on a 
   expect(a.y + a.height).toBeLessThanOrEqual(b.y);
 });
 
+test("sorts the records by a column, and keeps the order in the address", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Open an example" }).click();
+  await page.getByTestId("filter").getByRole("button", { name: "Records" }).click();
+  const first = page.getByTestId("records").getByRole("button").first();
+  const evidence = page.getByRole("button", { name: /^Evidence/ });
+  await expect(first).toContainText("reference|Xanthomonas_citri|1");
+
+  await evidence.click();
+  await expect(evidence).toHaveAccessibleName("Evidence descending");
+  await expect(first).not.toContainText("reference|Xanthomonas_citri|1");
+  await expect(evidence).toBeFocused();
+  const most = await first.textContent();
+  await page.reload();
+  await expect(first).toHaveText(most!);
+
+  await evidence.click();
+  await expect(evidence).toHaveAccessibleName("Evidence ascending");
+  await evidence.click();
+  await expect(first).toContainText("reference|Xanthomonas_citri|1");
+
+  await page.getByRole("button", { name: /^Query/ }).click();
+  await expect(first).toContainText("outside|Dyella_telluris|1");
+});
+
 test("shows the count of each status", async ({ page }) => {
   await open(page, fixture("no-evidence-rule.jsonl"));
   await expect(page.getByText("On one sequence: 18", { exact: true })).toBeVisible();

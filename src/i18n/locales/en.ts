@@ -59,6 +59,7 @@ export const en = {
     previous: "Previous page",
     next: "Next page",
   },
+  sort: { ascending: "ascending", descending: "descending" },
   columns: {
     query: "Query",
     taxon: "Taxon",

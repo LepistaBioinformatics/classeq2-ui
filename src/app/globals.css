@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Neutrals and violet of the Lepista laboratory, as in blutils-ui. */
+@theme {
+  --color-canvas: #f1f0f6;
+  --color-canvas-dark: #15131a;
+  --color-surface: #fbfbfd;
+  --color-surface-dark: #211d29;
+  --color-ink: #2b2533;
+  --color-gray-50: #f6f5fa;
+  --color-gray-100: #e4e3ed;
+  --color-gray-200: #d8d6e3;
+  --color-gray-300: #c8c5d6;
+  --color-gray-400: #9c98ae;
+  --color-gray-500: #6c6880;
+  --color-gray-600: #4f4b62;
+  --color-gray-700: #38344a;
+  --color-gray-800: #272433;
+  --color-gray-900: #1b1923;
+  --color-gray-950: #100f16;
+  --color-brand-100: #e4d4f2;
+  --color-brand-300: #ac7dd6;
+  --color-brand-500: #7b49a0;
+  --color-brand-600: #663a88;
+  --color-brand-900: #2a153a;
+}
+
+/* Chart palette of blutils-ui: a colour follows its taxon. */
+:root {
+  color-scheme: light;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #6250d6;
+  --series-8: #e34948;
+  --series-other: #9a9a94;
+  --series-refused: #d2d0dc;
+  --found: #0f7a53;
+}
+
+.dark {
+  color-scheme: dark;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+  --series-other: #77776f;
+  --series-refused: #45414f;
+  --found: #4cc593;
+}
+
+body {
+  @apply bg-canvas text-ink antialiased dark:bg-canvas-dark dark:text-gray-100;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-300);
+  outline-offset: 2px;
+}
+
+@utility panel {
+  @apply rounded-xl border border-gray-200 bg-surface dark:border-gray-700 dark:bg-surface-dark;
+}
+
+@utility muted {
+  @apply text-gray-600 dark:text-gray-400;
+}
+
+@utility button {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:cursor-default disabled:opacity-50 dark:bg-gray-200 dark:text-gray-900 dark:hover:bg-white;
+}
+
+@utility button-quiet {
+  @apply inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-default disabled:opacity-40 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white;
+}

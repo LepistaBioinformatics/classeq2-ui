@@ -1,0 +1,14 @@
+directory: incoming
+pattern: "*.fasta"
+output: output
+databases:
+  - name: xan-gyrb
+    database: xan-gyrb.cls
+    annotations: annotations.yaml
+    targets:
+      - name: Xanthomonas citri
+        minReads: 160
+      - taxid: 347 # Xanthomonas oryzae
+        minReads: 5000
+      - name: Xanthomonas fragariae
+        minReads: 10

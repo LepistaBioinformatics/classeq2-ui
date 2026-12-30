@@ -1,0 +1,343 @@
+{
+  "files": [
+    {
+      "name": "sample.fasta",
+      "size": 260528,
+      "reads": 1400,
+      "placed": {
+        "xan-gyrb": 1007
+      },
+      "seconds": 0.13107967,
+      "finished": "2026-12-30T00:21:06.352620986+00:00"
+    }
+  ],
+  "clades": {
+    "xan-gyrb": {
+      "0": {
+        "reads": 1007,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "1": {
+        "reads": 807,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "2": {
+        "reads": 604,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "3": {
+        "reads": 604,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "4": {
+        "reads": 602,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "6": {
+        "reads": 197,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "7": {
+        "reads": 197,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "8": {
+        "reads": 197,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "9": {
+        "reads": 109,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "10": {
+        "reads": 7,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "11": {
+        "reads": 2,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "16": {
+        "reads": 20,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "58": {
+        "reads": 400,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "59": {
+        "reads": 399,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "60": {
+        "reads": 199,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "70": {
+        "reads": 199,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "71": {
+        "reads": 88,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "72": {
+        "reads": 79,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "73": {
+        "reads": 10,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "74": {
+        "reads": 3,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "75": {
+        "reads": 3,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "76": {
+        "reads": 1,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "77": {
+        "reads": 6,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "78": {
+        "reads": 29,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "79": {
+        "reads": 3,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "80": {
+        "reads": 2,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "81": {
+        "reads": 200,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "82": {
+        "reads": 184,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "83": {
+        "reads": 117,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "84": {
+        "reads": 64,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "85": {
+        "reads": 4,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "86": {
+        "reads": 24,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "87": {
+        "reads": 8,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "88": {
+        "reads": 1,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "89": {
+        "reads": 1,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "92": {
+        "reads": 5,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "93": {
+        "reads": 13,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "94": {
+        "reads": 44,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "95": {
+        "reads": 9,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "96": {
+        "reads": 9,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "131": {
+        "reads": 200,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "132": {
+        "reads": 172,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "133": {
+        "reads": 97,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "134": {
+        "reads": 87,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "135": {
+        "reads": 26,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "136": {
+        "reads": 3,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "138": {
+        "reads": 3,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "140": {
+        "reads": 1,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "141": {
+        "reads": 1,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "142": {
+        "reads": 17,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "143": {
+        "reads": 4,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "144": {
+        "reads": 2,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "145": {
+        "reads": 10,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "146": {
+        "reads": 52,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "147": {
+        "reads": 6,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "148": {
+        "reads": 27,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "149": {
+        "reads": 18,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "151": {
+        "reads": 4,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "152": {
+        "reads": 4,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "153": {
+        "reads": 11,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "154": {
+        "reads": 200,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      },
+      "172": {
+        "reads": 200,
+        "files": 1,
+        "firstFile": "sample.fasta"
+      }
+    }
+  },
+  "notices": [
+    {
+      "time": "2026-12-30T00:21:06.352620986+00:00",
+      "database": "xan-gyrb",
+      "target": "Xanthomonas citri",
+      "clades": [
+        82
+      ],
+      "reads": 184,
+      "minReads": 160,
+      "file": "sample.fasta",
+      "filesProcessed": 1,
+      "readsProcessed": 1400
+    }
+  ]
+}

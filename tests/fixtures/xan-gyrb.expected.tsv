@@ -1,0 +1,15 @@
+source	organism	name	reads	on_one_sequence
+outside	Dyella_telluris	refused	100	0
+outside	Lysobacter_capsici	refused	99	0
+outside	Lysobacter_capsici	Xanthomonas citri	1	0
+outside	Stenotrophomonas_maltophilia	refused	94	0
+outside	Stenotrophomonas_maltophilia	Xanthomonas	6	0
+outside	Xylella_fastidiosa	refused	100	0
+reference	Xanthomonas_albilineans	Xanthomonas albilineans	200	0
+reference	Xanthomonas_campestris	Xanthomonas campestris	197	20
+reference	Xanthomonas_campestris	Xanthomonas	3	0
+reference	Xanthomonas_citri	Xanthomonas citri	183	41
+reference	Xanthomonas_citri	Xanthomonas	17	0
+reference	Xanthomonas_oryzae	Xanthomonas oryzae	199	18
+reference	Xanthomonas_oryzae	Xanthomonas	1	0
+reference	Xanthomonas_translucens	Xanthomonas translucens	200	43

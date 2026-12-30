@@ -1,0 +1,70 @@
+{
+  "name": "classeq2-ui",
+  "productName": "classeq2 UI",
+  "version": "0.1.0",
+  "description": "User interface for the results of classeq2",
+  "homepage": "https://lepistabioinformatics.github.io/classeq2-ui/",
+  "repository": "github:LepistaBioinformatics/classeq2-ui",
+  "author": "Lepista Bioinformatics Lab",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "build:pages": "NEXT_PUBLIC_BASE_PATH=/classeq2-ui next build",
+    "build:electron": "next build && node electron/build.mjs",
+    "electron": "yarn build:electron && electron .",
+    "package": "yarn build:electron && electron-builder --linux",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "yarn build:pages && playwright test --project=web",
+    "e2e:electron": "yarn build:electron && playwright test --project=electron"
+  },
+  "build": {
+    "appId": "br.com.lepista.classeq2-ui",
+    "files": [
+      "out/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Science",
+      "maintainer": "Lepista Bioinformatics Lab",
+      "syncDesktopName": true,
+      "icon": "build/icon.png"
+    },
+    "artifactName": "classeq2-ui-${version}-${arch}.${ext}",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "publish": null
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-virtual": "^3.15.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "desktopName": "classeq2-ui.desktop"
+}

@@ -109,6 +109,10 @@ export type OpenResult = { ok: true; snapshot: MonitorView } | { ok: false; erro
 
 /** The functions that the preload script gives to the page. */
 export interface DesktopBridge {
+  /** The languages of the computer, the preferred one first. */
+  languages: string[];
+  /** For the notifications and the dialogs. */
+  setLanguage: (locale: string) => void;
   current: () => Promise<OpenResult | null>;
   recent: () => Promise<string[]>;
   choose: () => Promise<OpenResult | null>;

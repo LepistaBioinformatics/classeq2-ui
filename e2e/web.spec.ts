@@ -329,3 +329,17 @@ test("says that the monitor is in the desktop application", async ({ page }) => 
   await page.goto("./monitor/");
   await expect(page.getByRole("heading", { name: "The monitor is part of the desktop application" })).toBeVisible();
 });
+
+test.describe("in another language", () => {
+  test.use({ locale: "pt-PT" });
+
+  test("speaks the language of the browser, and keeps the one that was chosen", async ({ page }) => {
+    await open(page, fixture("xan-gyrb.jsonl"));
+    await expect(page.getByRole("button", { name: /Xanthomonas citri.*184 registros/ })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    await page.getByLabel("Idioma").selectOption("zh-CN");
+    await expect(page.getByRole("button", { name: /Xanthomonas citri.*184 条记录/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "打开 classeq2 结果" })).toBeVisible();
+  });
+});

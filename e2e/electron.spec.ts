@@ -9,9 +9,11 @@ let root: string;
 let app: ElectronApplication;
 const at = (...parts: string[]) => path.join(root, ...parts);
 
+let language = "en";
+
 async function start(...args: string[]): Promise<Page> {
   app = await _electron.launch({
-    env: { ...process.env, HOME: root, PATH: `${at("bin")}:/usr/bin:/bin` } as Record<string, string>,
+    env: { ...process.env, HOME: root, PATH: `${at("bin")}:/usr/bin:/bin`, LANGUAGE: language } as Record<string, string>,
     args: ["--ozone-platform=headless", "--no-sandbox", `--user-data-dir=${at("user")}`, ".", ...args],
   });
   // The notifications of the desktop are recorded in place of being shown.
@@ -32,6 +34,7 @@ async function start(...args: string[]): Promise<Page> {
 const shown = () => app.evaluate(() => (globalThis as any).shown as string[]);
 
 test.beforeEach(() => {
+  language = "en";
   root = mkdtempSync(path.join(tmpdir(), "classeq-ui-e2e-"));
   cpSync("tests/fixtures/detect", root, { recursive: true });
 });
@@ -206,4 +209,41 @@ test("gives the page no way to the disk", async () => {
   expect(await page.evaluate((file) => window.classeq!.open(file), at("annotations.yaml"))).toMatchObject({
     ok: false,
   });
+});
+
+test("counts the reads of the targets by file", async () => {
+  const page = await start("--config", at("detect.yaml"));
+  await expect(page.getByRole("img", { name: /^Xanthomonas citri: 184 reads/ }).last()).toBeAttached({ timeout: 5000 });
+  await page.getByRole("button", { name: "Targets by file" }).click();
+  await expect(page.getByTestId("target-charts")).toBeInViewport();
+});
+
+test("speaks the language of the computer, or the one that was chosen", async () => {
+  language = "pt_BR";
+  const page = await start("--config", at("detect.yaml"));
+  await expect(page.getByTestId("target").first()).toContainText("184 de 160 leituras");
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  await page.getByLabel("Idioma").selectOption("es");
+  await expect(page.getByTestId("target").first()).toContainText("184 de 160 lecturas");
+  await page.reload();
+  await expect(page.getByTestId("target").first()).toContainText("184 de 160 lecturas");
+});
+
+test("saves the counts of a result as TSV", async () => {
+  const page = await start();
+  await page.getByRole("link", { name: "Explorer" }).click();
+  await page.getByTestId("file").setInputFiles("tests/fixtures/xan-gyrb.jsonl");
+  const saved = app.evaluate(
+    ({ session }, file) =>
+      new Promise<string>((resolve) =>
+        session.defaultSession.once("will-download", (_event, item) => {
+          item.setSavePath(file);
+          item.once("done", (_done, state) => resolve(`${item.getFilename()} ${state}`));
+        }),
+      ),
+    at("saved.tsv"),
+  );
+  await page.getByRole("button", { name: "Export TSV" }).click();
+  expect(await saved).toBe("xan-gyrb.taxon.tsv completed");
+  expect(readFileSync(at("saved.tsv"), "utf8")).toContain("Xanthomonas citri\tspecies\t346\t184");
 });

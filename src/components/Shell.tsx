@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n";
+import { LanguageSelect } from "./LanguageSelect";
 import { ThemeToggle } from "./ThemeToggle";
 
 const BOOK = "https://github.com/LepistaBioinformatics/classeq2/tree/main/docs";
@@ -51,6 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {outside(BOOK, t("shell.book"))}
           {outside(SOURCE, t("shell.source"))}
           {outside(LAB, t("shell.lab"))}
+          <LanguageSelect />
           <ThemeToggle />
         </div>
       </header>

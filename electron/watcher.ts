@@ -11,6 +11,10 @@ import { readConfig, type DetectConfig } from "./detect";
 /** Finds, starts and stops `cls-watcher detect`. Processes are read from /proc: the application is made for Linux. */
 
 const NAME = "cls-watcher";
+/** Answers that the application writes in the language of the reader. */
+export const MISSING = "missing";
+export const ANOTHER = "another";
+export const SILENT = "silent";
 /** Earlier versions leave out the reads placed on a leaf. */
 const FIRST_GOOD = [1, 0, 1];
 /** The last line of a watcher that was asked to stop. */
@@ -219,7 +223,7 @@ export class WatcherControl {
 
     // Told by the log, since the watcher may have ended while this application was closed.
     if (mine && !this.stopping.has(mine.pid) && !log.some((line) => line.includes(CLEAN_END))) {
-      return { ...about, state: "failed", own: false, error: errorIn(log) ?? "It ended without a message." };
+      return { ...about, state: "failed", own: false, error: errorIn(log) ?? SILENT };
     }
     return { ...about, state: program ? "stopped" : "missing", own: false };
   }
@@ -227,9 +231,9 @@ export class WatcherControl {
   /** Gives why it was not started, if it was not. */
   async start(config: DetectConfig): Promise<string | undefined> {
     const program = await this.findProgram();
-    if (!program) return `${NAME} was not found`;
+    if (!program) return MISSING;
     const own = (await this.own()).some((item) => item.output === config.output);
-    if (own || (await findRunning(config.output)).length > 0) return "Another watcher already writes in this output directory";
+    if (own || (await findRunning(config.output)).length > 0) return ANOTHER;
 
     await mkdir(this.logs, { recursive: true });
     const log = path.join(this.logs, `${createHash("sha256").update(config.output).digest("hex").slice(0, 16)}.jsonl`);

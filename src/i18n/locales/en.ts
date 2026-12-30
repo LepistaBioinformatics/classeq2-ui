@@ -8,6 +8,7 @@ export const en = {
     lab: "Lepista Bioinformatics Lab",
     theme: "Colour theme: {current}. Change to {next}.",
     themes: { auto: "system", light: "light", dark: "dark" },
+    language: "Language",
     notFound: "This page does not exist.",
     toExplorer: "Go to the explorer",
   },
@@ -276,5 +277,24 @@ export const en = {
     firstFile: "First file",
     target: "target",
     more: "Show {count} more",
+  },
+  /** Notifications and dialogs, which the main process of the desktop application shows. */
+  desktop: {
+    found: "Target found: {target}",
+    foundText: "{reads} reads on {database}, at the file {file}",
+    ended: "The watcher stopped",
+    silent: "It ended without a message.",
+    another: "Another watcher already writes in this output directory",
+    openConfig: "Open a configuration of cls-watcher detect",
+    allFiles: "All files",
+    base: "Directory in which cls-watcher was started",
+    whereWatcher: "Where is cls-watcher?",
+    notWatcher: "This is not cls-watcher: {file}",
+    closing: { one: "The watcher is running", other: "{count} watchers are running" },
+    closingText:
+      "If it stays running, files of reads are still processed and the monitor finds it when it opens again, but no notice is shown meanwhile. If it stops, it goes on from the same point when it is started again.",
+    leave: "Leave it running",
+    stop: "Stop it",
+    cancel: "Cancel",
   },
 };

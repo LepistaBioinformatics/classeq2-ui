@@ -1,0 +1,144 @@
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const fixture = (name: string) => `tests/fixtures/${name}`;
+const open = async (page: Page, file: Parameters<ReturnType<Page["getByTestId"]>["setInputFiles"]>[0]) => {
+  await page.goto("./");
+  await page.getByTestId("file").setInputFiles(file);
+};
+const groups = (page: Page) => page.getByTestId("groups").getByRole("button");
+
+for (const name of ["xan-gyrb.jsonl", "xan-gyrb.yaml"]) {
+  test(`shows the taxa of ${name} and sends nothing`, async ({ page }) => {
+    await page.goto("./");
+    const requests: { url: string; body: string | null }[] = [];
+    page.on("request", (request) => requests.push({ url: request.url(), body: request.postData() }));
+    await page.getByTestId("file").setInputFiles(fixture(name));
+
+    await expect(groups(page)).toHaveCount(7);
+    await expect(groups(page).first()).toContainText("Xanthomonas albilineans");
+    await expect(page.getByRole("button", { name: /Xanthomonas citri.*184 records/ })).toBeVisible();
+    await expect(groups(page).last()).toContainText(/refused.*393 records/);
+
+    // Only files of the site are read: no other server, nothing sent, nothing of the result in an address.
+    const elsewhere = requests.filter(({ url }) => !/^(blob:)?http:\/\/127\.0\.0\.1:4173\//.test(url));
+    expect(elsewhere).toEqual([]);
+    expect(requests.filter(({ url, body }) => body !== null || /xan|gyrb/i.test(url))).toEqual([]);
+  });
+}
+
+test("opens the example, a group and a record, and goes back", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Open an example" }).click();
+  await page.getByRole("button", { name: /Xanthomonas citri/ }).click();
+  await page.getByRole("button", { name: "Show the details of reference|Xanthomonas_citri|6" }).click();
+  await expect(page.getByText("GCF_002759335.2", { exact: true })).toBeVisible();
+  await expect(page.getByText("The descent ended at a leaf of the reference tree.")).toBeVisible();
+
+  // The address alone gives the same view.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Xanthomonas citri" })).toBeVisible();
+  await page.getByRole("button", { name: "All taxa" }).click();
+  await expect(groups(page)).toHaveCount(7);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Xanthomonas citri" })).toBeVisible();
+});
+
+test("filters by typing, by suggestion and by button, and keeps the filter in the address", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  const box = page.getByRole("combobox", { name: "Filter the records" });
+  await box.fill("t:ory");
+  await page.getByRole("option", { name: /Xanthomonas oryzae/ }).click();
+  await expect(groups(page)).toHaveCount(1);
+  await expect(page).toHaveURL(/f=t%3A%22Xanthomonas\+oryzae%22/);
+
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByRole("button", { name: "Refused", exact: true }).click();
+  await expect(groups(page)).toHaveCount(1);
+  await box.fill("nothing-like-this");
+  await box.press("Enter");
+  await expect(page.getByText("No record matches the filter.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear the filter" }).click();
+  await expect(groups(page)).toHaveCount(7);
+});
+
+test("groups by sample and lists the records", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  await page.getByRole("button", { name: "By sample" }).click();
+  await expect(groups(page)).toHaveCount(2);
+  await expect(groups(page).first()).toContainText("1,000 records");
+
+  await page.getByRole("button", { name: "Records", exact: true }).click();
+  const list = page.getByTestId("records");
+  await expect(list.getByRole("button").first()).toContainText("reference|Xanthomonas_citri|1");
+  // Only the rows on screen are drawn.
+  expect(await list.getByRole("button").count()).toBeLessThan(60);
+  await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(list.getByText("outside|Dyella_telluris|100")).toBeVisible();
+});
+
+test("switches the view inside the filter box", async ({ page }) => {
+  await open(page, fixture("no-evidence-rule.jsonl"));
+  const box = page.getByTestId("filter");
+  await box.getByRole("button", { name: "Records" }).click();
+  await expect(page.getByTestId("records")).toBeVisible();
+  await box.getByRole("button", { name: "By sample" }).click();
+  await expect(box.getByRole("combobox", { name: "Sample name ends at the first" })).toBeVisible();
+});
+
+test("shows the count of each status", async ({ page }) => {
+  await open(page, fixture("no-evidence-rule.jsonl"));
+  await expect(page.getByText("On one sequence: 18", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tied: 42", { exact: true })).toBeVisible();
+});
+
+test("cuts many samples in pages", async ({ page }) => {
+  const line = (n: number) =>
+    JSON.stringify({ query: `read${n}`, code: "Unclassifiable: Insufficient kmers coverage: 3" });
+  const text = Array.from({ length: 10_050 }, (_, n) => line(n + 1)).join("\n");
+  await open(page, { name: "many.jsonl", mimeType: "text/plain", buffer: Buffer.from(text) });
+  await page.getByRole("button", { name: "By sample" }).click();
+  await expect(page.getByText("1 to 10,000 of 10,050")).toBeVisible();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(groups(page).first()).toContainText("read10001");
+  await groups(page).first().click();
+  await expect(page.getByRole("heading", { name: "read10001" })).toBeVisible();
+});
+
+test("tells what is wrong with a file", async ({ page }) => {
+  await open(page, { name: "reads.fasta", mimeType: "text/plain", buffer: Buffer.from(">a\nACGT\n") });
+  await expect(page.getByRole("alert").filter({ hasText: "reads.fasta is not a result of cls place" })).toBeVisible();
+  await page.getByTestId("file").setInputFiles({ name: "none.yaml", mimeType: "text/plain", buffer: Buffer.from("") });
+  await expect(page.getByText("none.yaml is empty.")).toBeVisible();
+
+  const text = readFileSync(fixture("xan-gyrb.jsonl"), "utf8").slice(0, 5000);
+  await page
+    .getByTestId("file")
+    .setInputFiles({ name: "cut.jsonl", mimeType: "text/plain", buffer: Buffer.from(text) });
+  await expect(page.getByText(/1 record could not be read .*line 8/)).toBeVisible();
+});
+
+test("tells that an address cannot be read", async ({ page }) => {
+  await page.goto("./?p=examples/missing.jsonl");
+  await expect(page.getByText(/missing\.jsonl could not be read/)).toBeVisible();
+  await page.goto("./?p=javascript:alert(1)");
+  await expect(page.getByText(/The address in the link is not valid/)).toBeVisible();
+});
+
+test("shows names as text", async ({ page }) => {
+  const name = '<img src=x onerror="window.broken=1">';
+  const record = {
+    query: name,
+    code: "IdentityFound",
+    annotations: [{ clade: 1, meta: [{ SciName: name }] }],
+    placement: { status: "IdentityFound", clade: { id: 1, kind: "LEAF", name }, one: 1, rest: 0 },
+  };
+  await open(page, { name: "x.jsonl", mimeType: "text/plain", buffer: Buffer.from(JSON.stringify(record)) });
+  await expect(groups(page).first()).toContainText(name);
+  expect(await page.evaluate(() => "broken" in window)).toBe(false);
+});
+
+test("says that the monitor is in the desktop application", async ({ page }) => {
+  await page.goto("./monitor/");
+  await expect(page.getByRole("heading", { name: "The monitor is part of the desktop application" })).toBeVisible();
+});

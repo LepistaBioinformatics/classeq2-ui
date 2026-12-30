@@ -1,0 +1,7 @@
+database	clade	name	rank	taxid	reads	files	first_file	target_min_reads	notice
+xan-gyrb	0	Xanthomonas	genus	338	1007	1	sample.fasta		
+xan-gyrb	8	Xanthomonas campestris	species	339	197	1	sample.fasta		
+xan-gyrb	70	Xanthomonas oryzae	species	347	199	1	sample.fasta		
+xan-gyrb	82	Xanthomonas citri	species	346	184	1	sample.fasta	160	yes
+xan-gyrb	131	Xanthomonas translucens	species	343	200	1	sample.fasta		
+xan-gyrb	172	Xanthomonas albilineans	species	29447	200	1	sample.fasta		

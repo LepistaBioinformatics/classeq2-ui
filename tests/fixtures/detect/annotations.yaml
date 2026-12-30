@@ -1,0 +1,616 @@
+- clade: 0
+  meta:
+  - !Taxid 338
+  - !SciName Xanthomonas
+  - !Rank genus
+  - !Gene gyrB
+  - !InferenceMethod Maximum likelihood (IQ-TREE, GTR+G, 1000 ultrafast bootstrap replicates)
+  - !Note gyrB sequences cut from complete RefSeq genomes; identical sequences merged; 87 leaves. Reference of the classeq2 benchmark.
+
+- clade: 8
+  meta:
+  - !Taxid 339
+  - !SciName Xanthomonas campestris
+  - !Rank species
+
+- clade: 12
+  meta:
+  - !SciName Xanthomonas campestris
+  - !Rank assembly
+  - !Note GCF_000007145.1 Xanthomonas campestris pv. campestris str. ATCC 33913
+
+- clade: 13
+  meta:
+  - !SciName Xanthomonas campestris
+  - !Rank assembly
+  - !Note GCF_001186465.1 Xanthomonas campestris pv. campestris
+
+- clade: 14
+  meta:
+  - !SciName Xanthomonas campestris
+  - !Rank assembly
+  - !Note GCF_061379965.1 Xanthomonas campestris pv. campestris
+
+- clade: 15
+  meta:
+  - !SciName Xanthomonas campestris
+  - !Rank assembly
+  - !Note GCF_061380865.1 Xanthomonas campestris pv. campestris; GCF_045713335.1 Xanthomonas campestris pv. campestris; GCF_030062465.1 Xanthomonas campestris
+
+- clade: 16
+  meta:
+  - !SciName Xanthomonas campestris
+  - !Rank assembly
+  - !Note GCF_013388375.1 Xanthomonas campestris pv. raphani
+
+- clade: 17
+  meta:
+  - !Taxid 56454
+  - !SciName Xanthomonas hortorum
+  - !Rank species
+
+- clade: 19
+  meta:
+  - !SciName Xanthomonas hortorum
+  - !Rank assembly
+  - !Note GCF_002285515.1 Xanthomonas hortorum; GCF_001908775.1 Xanthomonas hortorum pv. gardneri; GCF_014338485.1 Xanthomonas hortorum pv. vitians
+
+- clade: 20
+  meta:
+  - !SciName Xanthomonas hortorum
+  - !Rank assembly
+  - !Note GCF_040202175.2 Xanthomonas hortorum pv. hederae; GCF_040203145.2 Xanthomonas hortorum pv. hederae
+
+- clade: 21
+  meta:
+  - !SciName Xanthomonas hortorum
+  - !Rank assembly
+  - !Note GCF_903978215.1 Xanthomonas hortorum pv. pelargonii; GCF_033441715.1 Xanthomonas hortorum pv. pelargonii; GCF_033441615.1 Xanthomonas hortorum pv. pelargonii
+
+- clade: 23
+  meta:
+  - !Taxid 56448
+  - !SciName Xanthomonas arboricola
+  - !Rank species
+
+- clade: 27
+  meta:
+  - !SciName Xanthomonas arboricola
+  - !Rank assembly
+  - !Note GCF_023374995.1 Xanthomonas arboricola pv. corylina
+
+- clade: 28
+  meta:
+  - !SciName Xanthomonas arboricola
+  - !Rank assembly
+  - !Note GCF_056391455.1 Xanthomonas arboricola pv. pruni
+
+- clade: 29
+  meta:
+  - !SciName Xanthomonas arboricola
+  - !Rank assembly
+  - !Note GCF_056688905.1 Xanthomonas arboricola; GCF_056688915.1 Xanthomonas arboricola
+
+- clade: 30
+  meta:
+  - !SciName Xanthomonas arboricola
+  - !Rank assembly
+  - !Note GCF_905220805.1 Xanthomonas arboricola pv. corylina; GCF_041228085.3 Xanthomonas arboricola pv. corylina
+
+- clade: 32
+  meta:
+  - !SciName Xanthomonas arboricola
+  - !Rank assembly
+  - !Note GCF_903995505.1 Xanthomonas arboricola
+
+- clade: 33
+  meta:
+  - !SciName Xanthomonas arboricola
+  - !Rank assembly
+  - !Note GCF_905367715.1 Xanthomonas arboricola pv. juglandis
+
+- clade: 34
+  meta:
+  - !Taxid 2259622
+  - !SciName Xanthomonas euroxanthea
+  - !Rank species
+
+- clade: 36
+  meta:
+  - !SciName Xanthomonas euroxanthea
+  - !Rank assembly
+  - !Note GCF_903989455.1 Xanthomonas euroxanthea
+
+- clade: 38
+  meta:
+  - !SciName Xanthomonas euroxanthea
+  - !Rank assembly
+  - !Note GCF_905367725.1 Xanthomonas euroxanthea
+
+- clade: 39
+  meta:
+  - !SciName Xanthomonas euroxanthea
+  - !Rank assembly
+  - !Note GCF_905367735.1 Xanthomonas euroxanthea
+
+- clade: 40
+  meta:
+  - !SciName Xanthomonas euroxanthea
+  - !Rank assembly
+  - !Note GCF_905187425.1 Xanthomonas euroxanthea
+
+- clade: 43
+  meta:
+  - !SciName Xanthomonas fragariae ANI cluster 2
+  - !Rank species
+
+- clade: 44
+  meta:
+  - !SciName Xanthomonas fragariae ANI cluster 2
+  - !Rank assembly
+  - !Note GCF_022117535.1 Xanthomonas fragariae; GCF_055793365.1 Xanthomonas fragariae; GCF_017603965.1 Xanthomonas fragariae
+
+- clade: 45
+  meta:
+  - !SciName Xanthomonas fragariae ANI cluster 2
+  - !Rank assembly
+  - !Note GCF_026967555.1 Xanthomonas fragariae
+
+- clade: 46
+  meta:
+  - !Taxid 48664
+  - !SciName Xanthomonas fragariae
+  - !Rank species
+
+- clade: 48
+  meta:
+  - !Taxid 743699
+  - !SciName Xanthomonas dyei
+  - !Rank species
+
+- clade: 50
+  meta:
+  - !SciName Xanthomonas dyei
+  - !Rank assembly
+  - !Note GCF_032698475.1 Xanthomonas dyei; GCF_040203125.2 Xanthomonas dyei
+
+- clade: 51
+  meta:
+  - !SciName Xanthomonas dyei
+  - !Rank assembly
+  - !Note GCF_060952525.1 Xanthomonas dyei pv. laureliae
+
+- clade: 54
+  meta:
+  - !SciName Xanthomonas dyei
+  - !Rank assembly
+  - !Note GCF_040202455.2 Xanthomonas dyei
+
+- clade: 55
+  meta:
+  - !SciName Xanthomonas dyei
+  - !Rank assembly
+  - !Note GCF_060952465.1 Xanthomonas dyei pv. dysoxyli; GCF_060952485.1 Xanthomonas dyei pv. dysoxyli
+
+- clade: 56
+  meta:
+  - !SciName Xanthomonas dyei
+  - !Rank assembly
+  - !Note GCF_060952425.1 Xanthomonas dyei
+
+- clade: 57
+  meta:
+  - !SciName Xanthomonas dyei ANI cluster 2
+  - !Rank species
+
+- clade: 61
+  meta:
+  - !Taxid 56459
+  - !SciName Xanthomonas vasicola
+  - !Rank species
+
+- clade: 64
+  meta:
+  - !SciName Xanthomonas vasicola
+  - !Rank assembly
+  - !Note GCF_000277895.2 Xanthomonas vasicola pv. musacearum NCPPB 4379; GCF_055597945.1 Xanthomonas vasicola pv. musacearum; GCF_055597685.1 Xanthomonas vasicola pv. musacearum
+
+- clade: 65
+  meta:
+  - !SciName Xanthomonas vasicola
+  - !Rank assembly
+  - !Note GCF_000772775.3 Xanthomonas vasicola
+
+- clade: 67
+  meta:
+  - !SciName Xanthomonas vasicola
+  - !Rank assembly
+  - !Note GCF_000770355.2 Xanthomonas vasicola pv. arecae
+
+- clade: 68
+  meta:
+  - !SciName Xanthomonas vasicola
+  - !Rank assembly
+  - !Note GCF_003015715.1 Xanthomonas vasicola pv. vasculorum; GCF_057786695.1 Xanthomonas vasicola pv. vasculorum
+
+- clade: 69
+  meta:
+  - !SciName Xanthomonas vasicola
+  - !Rank assembly
+  - !Note GCF_000772715.2 Xanthomonas vasicola
+
+- clade: 70
+  meta:
+  - !Taxid 347
+  - !SciName Xanthomonas oryzae
+  - !Rank species
+
+- clade: 74
+  meta:
+  - !SciName Xanthomonas oryzae
+  - !Rank assembly
+  - !Note GCF_003428965.1 Xanthomonas oryzae pv. oryzae; GCF_001928215.2 Xanthomonas oryzae pv. oryzae
+
+- clade: 75
+  meta:
+  - !SciName Xanthomonas oryzae
+  - !Rank assembly
+  - !Note GCF_004136375.1 Xanthomonas oryzae pv. oryzae
+
+- clade: 76
+  meta:
+  - !SciName Xanthomonas oryzae
+  - !Rank assembly
+  - !Note GCF_062014777.1 Xanthomonas oryzae pv. oryzae
+
+- clade: 77
+  meta:
+  - !SciName Xanthomonas oryzae
+  - !Rank assembly
+  - !Note GCF_004355285.1 Xanthomonas oryzae pv. oryzae
+
+- clade: 79
+  meta:
+  - !SciName Xanthomonas oryzae
+  - !Rank assembly
+  - !Note GCF_008370835.2 Xanthomonas oryzae pv. oryzicola
+
+- clade: 80
+  meta:
+  - !SciName Xanthomonas oryzae
+  - !Rank assembly
+  - !Note GCF_040202085.2 Xanthomonas oryzae pv. oryzicola; GCF_051043155.2 Xanthomonas oryzae pv. oryzicola
+
+- clade: 82
+  meta:
+  - !Taxid 346
+  - !SciName Xanthomonas citri
+  - !Rank species
+
+- clade: 85
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_000723725.2 Xanthomonas citri pv. viticola
+
+- clade: 89
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_000961495.1 Xanthomonas citri pv. citri
+
+- clade: 90
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_056846615.1 Xanthomonas citri pv. citri
+
+- clade: 91
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_042638415.1 Xanthomonas citri pv. mangiferaeindicae
+
+- clade: 92
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_021474205.1 Xanthomonas citri pv. glycines
+
+- clade: 93
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_041475625.1 Xanthomonas axonopodis pv. desmodiilaxiflori
+
+- clade: 95
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_002218265.1 Xanthomonas citri pv. vignicola; GCF_002218285.1 Xanthomonas citri pv. vignicola
+
+- clade: 96
+  meta:
+  - !SciName Xanthomonas citri
+  - !Rank assembly
+  - !Note GCF_002759335.2 Xanthomonas citri pv. phaseoli var. fuscans
+
+- clade: 98
+  meta:
+  - !Taxid 456327
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank species
+
+- clade: 101
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_001010025.2 Xanthomonas euvesicatoria; GCF_054956675.1 Xanthomonas euvesicatoria; GCF_001854165.1 Xanthomonas euvesicatoria pv. vesicatoria str. 85-10; GCF_040202735.2 Xanthomonas euvesicatoria; GCF_006980565.2 Xanthomonas euvesicatoria
+
+- clade: 102
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_053571465.1 Xanthomonas axonopodis pv. ricini
+
+- clade: 104
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_041464115.1 Xanthomonas axonopodis pv. desmodiirotundifolii; GCF_041464165.1 Xanthomonas axonopodis pv. patelii
+
+- clade: 105
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_041519365.1 Xanthomonas axonopodis pv. cassiae
+
+- clade: 108
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_017724035.1 Xanthomonas euvesicatoria pv. alfalfae; GCF_047715415.1 Xanthomonas euvesicatoria pv. polysciadis
+
+- clade: 110
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_041519315.1 Xanthomonas axonopodis pv. maculifoliigardeniae; GCF_041492255.1 Xanthomonas axonopodis pv. maculifoliigardeniae
+
+- clade: 111
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_053571425.1 Xanthomonas axonopodis pv. ricini
+
+- clade: 112
+  meta:
+  - !SciName Xanthomonas euvesicatoria
+  - !Rank assembly
+  - !Note GCF_056726045.1 Xanthomonas euvesicatoria
+
+- clade: 113
+  meta:
+  - !Taxid 1985254
+  - !SciName Xanthomonas phaseoli
+  - !Rank species
+
+- clade: 114
+  meta:
+  - !SciName Xanthomonas phaseoli
+  - !Rank assembly
+  - !Note GCF_008639345.1 Xanthomonas phaseoli pv. dieffenbachiae
+
+- clade: 116
+  meta:
+  - !SciName Xanthomonas phaseoli
+  - !Rank assembly
+  - !Note GCF_041228065.2 Xanthomonas phaseoli pv. phaseoli; GCF_022749655.1 Xanthomonas phaseoli pv. phaseoli; GCF_002759155.2 Xanthomonas phaseoli pv. phaseoli; GCF_060114395.1 Xanthomonas phaseoli pv. phaseoli; GCF_025987685.1 Xanthomonas phaseoli pv. phaseoli
+
+- clade: 117
+  meta:
+  - !SciName Xanthomonas phaseoli
+  - !Rank assembly
+  - !Note GCF_056724275.1 Xanthomonas phaseoli pv. manihotis; GCF_056724325.1 Xanthomonas phaseoli pv. manihotis
+
+- clade: 118
+  meta:
+  - !Taxid 2053930
+  - !SciName Xanthomonas prunicola
+  - !Rank species
+
+- clade: 120
+  meta:
+  - !SciName Xanthomonas prunicola
+  - !Rank assembly
+  - !Note GCF_025263745.1 Xanthomonas prunicola
+
+- clade: 121
+  meta:
+  - !SciName Xanthomonas prunicola
+  - !Rank assembly
+  - !Note GCF_025266735.1 Xanthomonas prunicola
+
+- clade: 122
+  meta:
+  - !SciName Xanthomonas prunicola
+  - !Rank assembly
+  - !Note GCF_025266575.1 Xanthomonas prunicola; GCF_025263725.1 Xanthomonas prunicola; GCF_023822485.1 Xanthomonas prunicola; GCF_025266285.1 Xanthomonas prunicola; GCF_057785875.1 Xanthomonas prunicola; GCF_025263785.1 Xanthomonas prunicola
+
+- clade: 123
+  meta:
+  - !Taxid 1885674
+  - !SciName Xanthomonas cannabis
+  - !Rank species
+
+- clade: 125
+  meta:
+  - !SciName Xanthomonas cannabis
+  - !Rank assembly
+  - !Note GCF_040616435.1 Xanthomonas cannabis; GCF_040616505.1 Xanthomonas cannabis; GCF_040616485.1 Xanthomonas cannabis; GCF_040616495.1 Xanthomonas cannabis
+
+- clade: 126
+  meta:
+  - !SciName Xanthomonas cannabis
+  - !Rank assembly
+  - !Note GCF_060952585.1 Xanthomonas cannabis pv. phaseoli
+
+- clade: 127
+  meta:
+  - !SciName Xanthomonas cannabis
+  - !Rank assembly
+  - !Note GCF_040616535.1 Xanthomonas cannabis
+
+- clade: 129
+  meta:
+  - !Taxid 56453
+  - !SciName Xanthomonas cucurbitae
+  - !Rank species
+
+- clade: 130
+  meta:
+  - !SciName Xanthomonas campestris ANI cluster 2
+  - !Rank species
+
+- clade: 131
+  meta:
+  - !Taxid 343
+  - !SciName Xanthomonas translucens
+  - !Rank species
+
+- clade: 137
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_001021935.1 Xanthomonas translucens pv. undulosa; GCF_008330965.1 Xanthomonas translucens pv. undulosa
+
+- clade: 139
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_017301775.1 Xanthomonas translucens pv. undulosa
+
+- clade: 140
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021903295.1 Xanthomonas translucens pv. secalis
+
+- clade: 141
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021903275.1 Xanthomonas translucens pv. undulosa
+
+- clade: 143
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021903355.1 Xanthomonas translucens
+
+- clade: 144
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_030168895.1 Xanthomonas translucens pv. hordei; GCF_021903395.1 Xanthomonas translucens pv. hordei
+
+- clade: 145
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_030168915.1 Xanthomonas graminis pv. graminis
+
+- clade: 147
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021903515.1 Xanthomonas graminis pv. poae
+
+- clade: 150
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021906975.1 Xanthomonas graminis pv. phlei
+
+- clade: 151
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021919185.1 Xanthomonas graminis pv. phlei
+
+- clade: 152
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021919285.1 Xanthomonas graminis pv. arrhenatheri
+
+- clade: 153
+  meta:
+  - !SciName Xanthomonas translucens
+  - !Rank assembly
+  - !Note GCF_021903375.1 Xanthomonas graminis pv. graminis; GCF_030168975.1 Xanthomonas graminis pv. graminis; GCF_055476535.1 Xanthomonas graminis pv. graminis
+
+- clade: 157
+  meta:
+  - !Taxid 56458
+  - !SciName Xanthomonas sacchari
+  - !Rank species
+
+- clade: 162
+  meta:
+  - !SciName Xanthomonas sacchari
+  - !Rank assembly
+  - !Note GCF_000815185.1 Xanthomonas sacchari
+
+- clade: 163
+  meta:
+  - !SciName Xanthomonas sacchari
+  - !Rank assembly
+  - !Note GCF_025765895.1 Xanthomonas sacchari
+
+- clade: 164
+  meta:
+  - !SciName Xanthomonas sacchari
+  - !Rank assembly
+  - !Note GCF_025765835.1 Xanthomonas sacchari
+
+- clade: 165
+  meta:
+  - !SciName Xanthomonas sacchari
+  - !Rank assembly
+  - !Note GCF_025765815.1 Xanthomonas sacchari
+
+- clade: 166
+  meta:
+  - !SciName Xanthomonas sacchari
+  - !Rank assembly
+  - !Note GCF_029761895.1 Xanthomonas sacchari
+
+- clade: 167
+  meta:
+  - !SciName Xanthomonas sacchari
+  - !Rank assembly
+  - !Note GCF_025765795.1 Xanthomonas sacchari
+
+- clade: 169
+  meta:
+  - !Taxid 3046274
+  - !SciName Xanthomonas rydalmerensis
+  - !Rank species
+
+- clade: 170
+  meta:
+  - !SciName Xanthomonas sacchari ANI cluster 3
+  - !Rank species
+
+- clade: 171
+  meta:
+  - !SciName Xanthomonas sacchari ANI cluster 2
+  - !Rank species
+
+- clade: 172
+  meta:
+  - !Taxid 29447
+  - !SciName Xanthomonas albilineans
+  - !Rank species
+

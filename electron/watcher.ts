@@ -253,11 +253,10 @@ export class WatcherControl {
     this.stopping.delete(pid);
     child.unref();
 
-    const started = await startOf(pid);
-    if (started) {
-      this.started = [...(await this.own()).filter((item) => item.output !== output), { pid, started, output, log }];
-      await this.save(this.started);
-    }
+    // One that ended already has no start left to read, and is kept for its log: no process has this start.
+    const started = (await startOf(pid)) ?? "ended";
+    this.started = [...(await this.own()).filter((item) => item.output !== output), { pid, started, output, log }];
+    await this.save(this.started);
 
     // Until the shell became the watcher, or ended.
     for (let tries = 0; tries < 40 && child.exitCode === null; tries += 1) {

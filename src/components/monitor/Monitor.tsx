@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { HiCheckCircle } from "react-icons/hi";
 import { useI18n } from "@/i18n";
+import { NAMES, nextSort, type Sort } from "@/lib/sort";
+import { SortHeader } from "../SortHeader";
 import type { DesktopBridge, FileView, MonitorSnapshot, OpenResult, TargetView } from "@/lib/detect/types";
 
 const RELEASES = "https://github.com/LepistaBioinformatics/classeq2-ui/releases";
@@ -221,6 +223,14 @@ function Dashboard({ snapshot, alert, onChangeBase, onClose }: DashboardProps) {
               .sort((a, b) => b.reads - a.reads)
               .map((clade) => ({
                 key: `${clade.database}/${clade.clade}`,
+                values: [
+                  clade.name,
+                  clade.rank,
+                  ...(several ? [clade.database] : []),
+                  clade.firstFile,
+                  clade.files,
+                  clade.reads,
+                ],
                 cells: [
                   <>
                     {clade.name}
@@ -324,6 +334,13 @@ function Files({ files, databases }: { files: FileView[]; databases: string[] })
       numbers={2 + databases.length}
       rows={[...files].reverse().map((file) => ({
         key: file.name,
+        values: [
+          file.name,
+          Date.parse(file.finished),
+          file.seconds,
+          file.reads,
+          ...databases.map((database) => file.placed[database] ?? 0),
+        ],
         cells: [
           <>
             {file.name}
@@ -344,7 +361,8 @@ interface TableProps {
   head: string[];
   /** How many of the last columns hold numbers. */
   numbers: number;
-  rows: { key: string; cells: ReactNode[] }[];
+  /** `values` sort the table when the user clicks on a head. */
+  rows: { key: string; cells: ReactNode[]; values: (string | number)[] }[];
 }
 
 /** Rows drawn at once; a run of many days has thousands of files. */
@@ -353,7 +371,16 @@ const ROWS = 200;
 function Table({ testId, head, numbers, rows }: TableProps) {
   const { t, number } = useI18n();
   const [limit, setLimit] = useState(ROWS);
+  const [sort, setSort] = useState<Sort<number>>();
   const align = (index: number) => (index >= head.length - numbers ? "text-right tabular-nums" : "text-left");
+
+  const sorted = sort
+    ? rows.toSorted((one, other) => {
+        const [a, b] = [one.values[sort.column], other.values[sort.column]];
+        const order = typeof a === "number" && typeof b === "number" ? a - b : NAMES.compare(String(a), String(b));
+        return sort.descending ? -order : order;
+      })
+    : rows;
 
   return (
     <div className="panel max-h-96 overflow-auto" data-testid={testId}>
@@ -361,14 +388,24 @@ function Table({ testId, head, numbers, rows }: TableProps) {
         <thead className="sticky top-0 bg-surface dark:bg-surface-dark">
           <tr>
             {head.map((label, index) => (
-              <th key={index} scope="col" className={`muted px-4 py-2 text-xs font-normal ${align(index)}`}>
-                {label}
+              <th
+                key={index}
+                scope="col"
+                aria-sort={sort?.column === index ? (sort.descending ? "descending" : "ascending") : undefined}
+                className={`muted px-4 py-2 text-xs font-normal ${align(index)}`}
+              >
+                <SortHeader
+                  label={label}
+                  descending={sort?.column === index ? sort.descending : undefined}
+                  right={index >= head.length - numbers}
+                  onClick={() => setSort(nextSort(sort, index, typeof rows[0].values[index] === "number"))}
+                />
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.slice(0, limit).map(({ key, cells }) => (
+          {sorted.slice(0, limit).map(({ key, cells }) => (
             <tr key={key} className="border-t border-gray-100 dark:border-gray-800">
               {cells.map((cell, index) => (
                 <td key={index} className={`px-4 py-2 align-top wrap-anywhere ${align(index)}`}>

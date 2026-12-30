@@ -1,0 +1,26 @@
+# classeq2 UI
+
+The user interface of [classeq2](https://github.com/LepistaBioinformatics/classeq2),
+the alignment-free phylogenetic placer of sequences. It has two parts:
+
+- **Explorer:** opens the output of `cls place` and shows it by taxon, by
+  sample and record by record. It runs in the browser, at
+  [lepistabioinformatics.github.io/classeq2-ui](https://lepistabioinformatics.github.io/classeq2-ui/),
+  and the file is not sent anywhere.
+- **Monitor:** follows a run of `cls-watcher detect` and tells when a target is
+  found. It is part of the desktop application, for Linux
+  ([download](https://github.com/LepistaBioinformatics/classeq2-ui/releases/latest)).
+
+![The records of a result in the explorer](/docs/images/records.png)
+
+The interface shows what classeq2 wrote; it places nothing and changes no
+result. How to place sequences, and what a placement means, is in the
+[classeq2 book](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/README.md).
+
+## Documentation
+
+[▶️ 📚 Documentation](/docs/README.md)
+
+## License
+
+classeq2 UI is licensed under the [Apache License, Version 2.0](LICENSE).

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { fixture, storeOf } from "../../../tests/fixtures/load";
 import { parseFilter, serializeFilter } from "./filter";
 import { readCode } from "./reasons";
-import { ResultStore } from "./store";
+import { ResultStore, type Column } from "./store";
 
 let store: ResultStore;
 beforeAll(async () => {
@@ -99,6 +99,33 @@ describe("groups and rows", () => {
     expect(page.total).toBe(1400);
     expect(page.groups).toHaveLength(10);
     expect(page.open).toMatchObject({ key: open, count: 1 });
+  });
+
+  it("sort the rows by a column, with the missing values last and the ties in the order of the file", () => {
+    const every = (column: Column, descending: boolean, filter = "") =>
+      store.rows({ filter }, 0, 1400, { column, descending }).rows;
+
+    const evidence = every("evidence", true).map((row) => row.scores?.evidence);
+    expect(evidence.slice(0, 1007)).toEqual((evidence.slice(0, 1007) as number[]).toSorted((a, b) => b - a));
+    expect(evidence.slice(1007).every((value) => value === undefined)).toBe(true);
+    expect(every("evidence", false).at(-1)!.scores).toBeUndefined();
+
+    const names = every("query", false, "citri|").map((row) => row.query);
+    expect(names.indexOf("reference|Xanthomonas_citri|2")).toBeLessThan(
+      names.indexOf("reference|Xanthomonas_citri|10"),
+    );
+
+    const results = every("result", true);
+    expect(results[0].status).toBe("IdentityFound");
+    expect(results[322].status).toBe("MaxResolutionReached");
+    expect(results.at(-1)!.status).toBe("Unclassifiable");
+
+    const taxa = every("taxon", true).map((row) => row.taxon.label);
+    expect([taxa[0], taxa.at(-1)]).toEqual(["Xanthomonas translucens", "refused"]);
+
+    const ties = every("coverage", true).filter((row) => row.scores?.coverage === 1);
+    expect(ties.map((row) => row.index)).toEqual(ties.map((row) => row.index).toSorted((a, b) => a - b));
+    expect(store.rows({ filter: "" }, 0, 1).rows[0].index).toBe(0);
   });
 
   it("give the rows of a group, in the order of the file", () => {

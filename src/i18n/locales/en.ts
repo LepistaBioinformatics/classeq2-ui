@@ -2,6 +2,7 @@ export const en = {
   shell: {
     explorer: "Explorer",
     monitor: "Monitor",
+    docs: "Documentation",
     book: "classeq2 book",
     source: "Source code",
     lab: "Lepista Bioinformatics Lab",
@@ -59,6 +60,7 @@ export const en = {
     previous: "Previous page",
     next: "Next page",
   },
+  sort: { ascending: "ascending", descending: "descending" },
   columns: {
     query: "Query",
     taxon: "Taxon",
@@ -102,7 +104,7 @@ export const en = {
     evidence: "{count} k-mers specific to the last clade entered",
     rival: "{count} of its strongest sibling",
     open: "Show the details of {query}",
-    close: "Hide the details of {query}",
+    close: "Close the details",
   },
   statuses: {
     IdentityFound: "On one sequence",

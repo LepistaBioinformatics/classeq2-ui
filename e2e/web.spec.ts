@@ -220,6 +220,78 @@ test("cuts many samples in pages", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "read10001" })).toBeVisible();
 });
 
+test("saves what is on screen as TSV", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  const save = async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export TSV" }).click(),
+    ]);
+    const lines = readFileSync(await download.path(), "utf8").trim().split("\n");
+    return { name: download.suggestedFilename(), lines };
+  };
+
+  const taxa = await save();
+  expect(taxa.name).toBe("xan-gyrb.taxon.tsv");
+  expect(taxa.lines).toHaveLength(8);
+
+  await page.getByRole("button", { name: "By sample" }).click();
+  await expect(groups(page)).toHaveCount(2);
+  expect((await save()).name).toBe("xan-gyrb.sample.tsv");
+
+  await page.getByRole("button", { name: "Records" }).click();
+  await page.getByRole("button", { name: "Refused", exact: true }).click();
+  await expect(page.getByTestId("chip")).toHaveText("is:refused");
+  await expect.poll(async () => (await save()).lines.length).toBe(394);
+});
+
+test("draws the taxa, the samples and the reasons", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  await page.getByRole("button", { name: "Charts" }).click();
+  await expect(page.getByTestId("chart-taxa").getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByTestId("chart-reasons").getByRole("listitem")).toHaveText([/239/, /152/, /2/]);
+  await expect(page.getByTestId("chart-samples").getByRole("listitem")).toHaveText([/reference/, /outside/]);
+
+  await page.getByTestId("chart-taxa").getByText("Xanthomonas citri").hover();
+  await expect(page.getByRole("tooltip")).toContainText("184 records");
+  await page.getByRole("button", { name: "Placed", exact: true }).click();
+  await expect(page.getByText("No read was refused.")).toBeVisible();
+});
+
+test("draws the reads on the tree of the database, and goes to the records of a clade", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  await page.getByRole("button", { name: "Tree" }).click();
+  await expect(page.getByText("--only-tree -f json")).toBeVisible();
+
+  const tree = readFileSync("public/examples/xan-gyrb.tree.json", "utf8");
+  const choose = (text: string) =>
+    page.getByTestId("tree-file").setInputFiles({ name: "tree.json", mimeType: "", buffer: Buffer.from(text) });
+  await choose("no");
+  await expect(page.getByRole("alert").first()).toContainText("is not a tree");
+  await choose(tree.replaceAll("GCF_", "ABC_"));
+  await expect(page.getByRole("alert").first()).toContainText("another database");
+  await choose(tree);
+
+  const citri = page.getByRole("button", { name: "Xanthomonas citri clade 82" });
+  await expect(citri).toHaveAttribute("aria-expanded", "true");
+  await citri.press("Enter");
+  await expect(citri).toHaveAttribute("aria-expanded", "false");
+
+  await page.getByRole("link", { name: /records of clade 70/ }).press("Enter");
+  await expect(page.getByTestId("chip")).toHaveText("clade:70");
+  await expect(page.getByTestId("records")).toContainText("Xanthomonas oryzae");
+  await page.goBack();
+  await expect(page.getByTestId("tree")).toBeVisible();
+  await expect(citri).toHaveAttribute("aria-expanded", "false");
+});
+
+test("opens the example with its tree", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Open an example" }).click();
+  await page.getByRole("button", { name: "Tree" }).click();
+  await expect(page.getByTestId("tree")).toContainText("GCF_013388375.1");
+});
+
 test("tells what is wrong with a file", async ({ page }) => {
   await open(page, { name: "reads.fasta", mimeType: "text/plain", buffer: Buffer.from(">a\nACGT\n") });
   await expect(page.getByRole("alert").filter({ hasText: "reads.fasta is not a result of cls place" })).toBeVisible();

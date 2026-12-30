@@ -2,7 +2,7 @@ import { useI18n } from "@/i18n";
 import type { Taxon } from "@/lib/results/store";
 
 /** Ranks whose names are written in italics. */
-const ITALIC = new Set(["genus", "species", "subspecies"]);
+export const ITALIC = new Set(["genus", "species", "subspecies"]);
 
 export function TaxonName({ taxon }: { taxon: Taxon }) {
   const { t } = useI18n();

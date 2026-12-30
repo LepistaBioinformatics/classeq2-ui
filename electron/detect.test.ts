@@ -147,6 +147,55 @@ describe("Follower", () => {
     expect(follower.snapshot.files).toHaveLength(1);
   });
 
+  it("counts the reads of the targets by file, up to the number of the watcher", async () => {
+    const follower = await follow();
+    await follower.poll();
+    expect(await follower.readHistory()).toBe(true);
+    for (const { reads, history } of follower.snapshot.targets) expect(history?.at(-1)?.reads).toBe(reads);
+    expect(await follower.readHistory()).toBe(false);
+
+    // One more file, of the same reads.
+    editState((state) => {
+      const [first] = state.files;
+      state.files.push({ ...first, name: "again.fasta" });
+      for (const clade of Object.values<any>(state.clades["xan-gyrb"])) clade.reads *= 2;
+    }, 102);
+    writeFileSync(
+      at("output/report.tsv"),
+      readFileSync(at("output/report.tsv"), "utf8")
+        .split("\n")
+        .map((line, index) => {
+          const cells = line.split("\t");
+          if (index > 0 && cells.length > 5) cells[5] = String(2 * Number(cells[5]));
+          return cells.join("\t");
+        })
+        .join("\n"),
+    );
+    touch("report.tsv", 101);
+    cpSync(at("output/placed/sample.fasta.xan-gyrb.jsonl"), at("output/placed/again.fasta.xan-gyrb.jsonl"));
+
+    const before = follower.snapshot.targets.map(({ reads }) => reads!);
+    await follower.poll();
+    expect(follower.snapshot.targets[0].history).toHaveLength(1);
+    expect(await follower.readHistory()).toBe(true);
+    follower.snapshot.targets.forEach(({ history }, index) =>
+      expect(history?.map(({ reads, added }) => [reads, added])).toEqual([
+        [before[index], before[index]],
+        [2 * before[index], before[index]],
+      ]),
+    );
+  });
+
+  it("gives no history when the placed reads do not add up", async () => {
+    writeFileSync(at("output/placed/sample.fasta.xan-gyrb.jsonl"), "");
+    const follower = await follow();
+    await follower.poll();
+    await follower.readHistory();
+    const counted = follower.snapshot.targets.filter(({ reads }) => reads !== 0);
+    expect(counted.length).toBeGreaterThan(0);
+    expect(counted.every(({ history }) => history === undefined)).toBe(true);
+  });
+
   it("opens only the records of a processed file", async () => {
     const follower = await follow();
     await follower.poll();

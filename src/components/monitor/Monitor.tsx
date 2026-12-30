@@ -7,6 +7,7 @@ import type { IconType } from "react-icons";
 import { useI18n } from "@/i18n";
 import { NAMES, nextSort, type Sort } from "@/lib/sort";
 import { SortHeader } from "../SortHeader";
+import { TargetChart } from "./TargetChart";
 import type {
   CladeView,
   DesktopBridge,
@@ -139,12 +140,14 @@ interface DashboardProps {
 }
 
 function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
-  const { t, dateTime } = useI18n();
+  const { t, number, dateTime } = useI18n();
   const { config, phase, problem, targets, notices, files, clades, watcher } = view;
   const several = config.databases.length > 1;
   const scroller = useRef<HTMLDivElement>(null);
   const allFiles = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const charts = useRef<HTMLDivElement>(null);
+  const drawn = targets.flatMap((target) => (target.history ? [{ ...target, history: target.history }] : []));
   const [away, setAway] = useState(false);
   const below = (label: string, place: RefObject<HTMLDivElement | null>) => (
     <button
@@ -214,12 +217,35 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
             </Section>
           </div>
           <nav aria-label={t("monitor.below")} className="flex justify-center gap-2">
+            {drawn.length > 0 && below(t("monitor.charts"), charts)}
             {below(t("monitor.files"), allFiles)}
             {below(t("monitor.watcher.log"), log)}
           </nav>
         </div>
 
         <div className="flex flex-col gap-6 border-t border-gray-200 py-6 dark:border-gray-700">
+          {drawn.length > 0 && (
+            <div ref={charts}>
+              <Section title={t("monitor.charts")} empty={false}>
+                <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3" data-testid="target-charts">
+                  {drawn.map((target, index) => (
+                    <li key={index} className="panel p-4">
+                      <h3 className="mb-3 flex items-baseline gap-2 text-sm font-medium">
+                        <span className="truncate">{target.label}</span>
+                        {several && <span className="muted text-xs font-normal">{target.database}</span>}
+                        <span className="ml-auto text-lg font-semibold tabular-nums">{number(target.reads ?? 0)}</span>
+                      </h3>
+                      <TargetChart target={target} className="mr-1 h-32" />
+                      <p className="muted mt-2 flex justify-between gap-4 text-xs">
+                        <span className="truncate">{target.history[0].file}</span>
+                        <span className="truncate">{target.history[target.history.length - 1].file}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </div>
+          )}
           <div ref={allFiles}>
             <Section title={t("monitor.files")} empty={files.length === 0 && t("monitor.noFiles")}>
               <Files files={files} databases={config.databases.map(({ name }) => name)} />
@@ -396,7 +422,7 @@ function Section({ title, empty, fill = false, children }: SectionProps) {
 
 function Target({ target, showDatabase }: { target: TargetView; showDatabase: boolean }) {
   const { t, rich, number, dateTime } = useI18n();
-  const { label, rank, database, reads, minReads, notice } = target;
+  const { label, rank, database, reads, minReads, notice, history } = target;
   const about = [rank, showDatabase && database].filter(Boolean).join(", ");
 
   return (
@@ -436,6 +462,9 @@ function Target({ target, showDatabase }: { target: TargetView; showDatabase: bo
         </p>
       ) : (
         <p className="muted text-xs">{t("monitor.notFound")}</p>
+      )}
+      {history && (
+        <TargetChart target={{ ...target, history }} className="mt-1 mr-1 hidden min-h-12 flex-1 tall:block" />
       )}
     </li>
   );

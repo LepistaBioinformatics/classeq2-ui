@@ -103,6 +103,12 @@ async function look(current: Follower) {
 
 async function tick(current: Follower) {
   await look(current);
+  void rest(current);
+}
+
+/** The slow part, for which the first view does not wait. */
+async function rest(current: Follower) {
+  if (await current.readHistory()) await look(current);
   if (follower === current) timer = setTimeout(() => void tick(current), POLL_MS);
 }
 

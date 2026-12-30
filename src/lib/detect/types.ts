@@ -9,6 +9,17 @@ export interface TargetView {
   reads?: number;
   /** When the notice was raised. */
   notice?: string;
+  /** The reads of the target after each of the last files; undefined when they could not be counted. */
+  history?: TargetPoint[];
+}
+
+export interface TargetPoint {
+  file: string;
+  finished: string;
+  /** Of this file. */
+  added: number;
+  /** Of all the files up to this one. */
+  reads: number;
 }
 
 export interface NoticeView {

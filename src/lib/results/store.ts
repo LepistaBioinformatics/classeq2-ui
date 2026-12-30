@@ -558,7 +558,7 @@ export class ResultStore {
   }
 
   /** The tree with the matching records; undefined before one was opened. */
-  tree(filter: string, toggled: number[]): TreeView | undefined {
+  tree(filter: string, chosen: [clade: number, open: boolean][]): TreeView | undefined {
     if (!this.reference) return undefined;
     const counts = new Map<number, number>();
     let [placed, tied, refused] = [0, 0, 0];
@@ -572,7 +572,7 @@ export class ResultStore {
       else tied += 1;
     }
     const { tree, names } = this.reference;
-    return { ...tree.view(counts, names, new Set(toggled)), placed, tied, refused };
+    return { ...tree.view(counts, names, new Map(chosen)), placed, tied, refused };
   }
 
   /** Values to offer after a key of the filter, among the records that match it now. */

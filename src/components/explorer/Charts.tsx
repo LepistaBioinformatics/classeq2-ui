@@ -44,7 +44,9 @@ export function Charts({ ask, filter, separator, summary, palette, refusedElsewh
   const taxa = data.taxa.groups.filter(({ taxon }) => taxon!.kind !== "refused");
   const restOfTaxa = placed - taxa.reduce((sum, { count }) => sum + count, 0);
 
-  const bar = (label: ReactNode, count: number, whole: number, most: number, color: string, key: string) => (
+  const ofPlaced = (count: number) => t("charts.ofPlaced", { share: percent(count / placed) });
+
+  const bar = (label: ReactNode, count: number, share: string, most: number, color: string, key: string) => (
     <li
       key={key}
       className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] items-center gap-3 py-1 text-sm"
@@ -52,7 +54,7 @@ export function Charts({ ask, filter, separator, summary, palette, refusedElsewh
         <>
           <p className="font-semibold">{label}</p>
           <p>{t("results.records", { count })}</p>
-          <p>{percent(count / whole)}</p>
+          <p>{share}</p>
         </>,
       )}
     >
@@ -100,9 +102,9 @@ export function Charts({ ask, filter, separator, summary, palette, refusedElsewh
         ) : (
           <ol data-testid="chart-taxa">
             {taxa.map(({ key, taxon, count }) =>
-              bar(<TaxonName taxon={taxon!} />, count, placed, mostTaxa, colorOf(taxon!), key),
+              bar(<TaxonName taxon={taxon!} />, count, ofPlaced(count), mostTaxa, colorOf(taxon!), key),
             )}
-            {restOfTaxa > 0 && bar(t("results.others"), restOfTaxa, placed, mostTaxa, "var(--series-other)", "others")}
+            {restOfTaxa > 0 && bar(t("results.others"), restOfTaxa, ofPlaced(restOfTaxa), mostTaxa, "var(--series-other)", "others")}
           </ol>
         )}
       </Panel>
@@ -115,7 +117,7 @@ export function Charts({ ask, filter, separator, summary, palette, refusedElsewh
         ) : (
           <ol data-testid="chart-reasons">
             {refusals.map(({ reason, count }) =>
-              bar(t(`reasons.${reason}.label`), count, refused, refusals[0].count, "var(--series-single)", reason),
+              bar(t(`reasons.${reason}.label`), count, t("charts.ofRefused", { share: percent(count / refused) }), refusals[0].count, "var(--series-single)", reason),
             )}
           </ol>
         )}

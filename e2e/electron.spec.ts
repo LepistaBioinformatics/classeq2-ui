@@ -286,7 +286,26 @@ test("shows the target found last first, and the older ones going by below", asy
     await expect(panel).toBeInViewport({ ratio: 0.95 });
   }
 
+  // Few cards or many, the row moves by one copy, so that its end meets its start.
+  for (const width of [900, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const jump = () =>
+      page.getByTestId("older-targets").evaluate((copy) => {
+        const row = copy.parentElement!;
+        const next = copy.nextElementSibling as HTMLElement;
+        return Math.abs(row.getBoundingClientRect().width / 2 - (next.offsetLeft - (copy as HTMLElement).offsetLeft));
+      });
+    await expect.poll(jump).toBeLessThan(1);
+  }
+
   const place = () => page.getByTestId("older-targets").evaluate((row) => row.getBoundingClientRect().x);
   const before = await place();
   await expect.poll(place).toBeLessThan(before);
+
+  const rate = () =>
+    page.getByTestId("older-targets").evaluate((copy) => copy.parentElement!.getAnimations()[0].playbackRate);
+  await page.getByRole("button", { name: "Move the row faster" }).click();
+  await expect.poll(rate).toBe(10);
+  await large.first().hover();
+  await expect.poll(rate).toBe(1);
 });

@@ -56,7 +56,7 @@ export function ResultView({ ask, openTree, treeAddress, name, separators, url, 
   const [turned, setTurned] = useState({ list, page: 0 });
   const page = turned.list === list ? turned.page : 0;
   const [palette, setPalette] = useState<Palette>([]);
-  const [toggled, setToggled] = useState<number[]>([]);
+  const [chosen, setChosen] = useState<[clade: number, open: boolean][]>([]);
 
   // A taxon keeps its colour whatever the filter: they are given once, to the
   // taxa with the most records of the whole result.
@@ -114,7 +114,7 @@ export function ResultView({ ask, openTree, treeAddress, name, separators, url, 
               <div
                 role="group"
                 aria-label={t("results.views.label")}
-                className="flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-700"
+                className="flex flex-wrap rounded-lg bg-gray-100 p-0.5 dark:bg-gray-700"
               >
                 {VIEWS.map((item) => (
                   <button
@@ -193,10 +193,8 @@ export function ResultView({ ask, openTree, treeAddress, name, separators, url, 
             openTree={openTree}
             filter={filter}
             address={treeAddress}
-            toggled={toggled}
-            onToggle={(clade) =>
-              setToggled((now) => (now.includes(clade) ? now.filter((item) => item !== clade) : [...now, clade]))
-            }
+            chosen={chosen}
+            onChoose={(clade, open) => setChosen((now) => [...now.filter(([item]) => item !== clade), [clade, open]])}
             onRecords={(clade) =>
               update(
                 {

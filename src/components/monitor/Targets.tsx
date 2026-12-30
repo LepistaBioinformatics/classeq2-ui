@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { HiCheckCircle } from "react-icons/hi";
+import { HiCheckCircle, HiFastForward } from "react-icons/hi";
 import { useI18n } from "@/i18n";
 import type { TargetView } from "@/lib/detect/types";
 import { TargetChart } from "./TargetChart";
@@ -10,6 +10,10 @@ const CARD = { low: 256, tall: 320 };
 /** Of the small cards, in pixels a second, and about their width. */
 const SPEED = 35;
 const SMALL = 220;
+/** How many times faster the row goes when the user asks for it. */
+const FAST = 10;
+/** The button beside the row, with the gap. */
+const BUTTON = 40;
 
 /** The last found first, and then those that were not found, as the configuration lists them. */
 export function newestFirst(targets: TargetView[]): TargetView[] {
@@ -23,6 +27,13 @@ export function Targets({ targets, showDatabase }: { targets: TargetView[]; show
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [tall, setTall] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const [fast, setFast] = useState(false);
+
+  // The speed of the animation, and not its duration: the row goes on from where it is.
+  useEffect(() => {
+    for (const animation of row.current?.getAnimations() ?? []) animation.updatePlaybackRate(fast ? FAST : 1);
+  }, [fast]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect }]) => setWidth(contentRect.width));
@@ -41,14 +52,17 @@ export function Targets({ targets, showDatabase }: { targets: TargetView[]; show
   const ordered = newestFirst(targets);
   const room = Math.max(1, Math.floor((width + GAP) / ((tall ? CARD.tall : CARD.low) + GAP)));
   const rest = ordered.slice(room);
+  const rowWidth = Math.max(0, width - BUTTON);
   const keyOf = (target: TargetView) => targets.indexOf(target);
 
   const small = (copy: boolean) => (
     <ul
       aria-hidden={copy || undefined}
       data-testid={copy ? undefined : "older-targets"}
-      // Each copy fills the row, so that a target is not seen twice at once.
-      className={`flex min-w-full shrink-0 gap-2 pr-2 ${copy ? "motion-reduce:hidden" : ""}`}
+      // Each copy fills the row, so that a target is not seen twice at once. In
+      // pixels: the row moves by half of its width, which must be one copy.
+      style={{ minWidth: rowWidth }}
+      className={`flex shrink-0 gap-2 pr-2 ${copy ? "motion-reduce:hidden" : ""}`}
     >
       {rest.map((target) => (
         <SmallTarget key={keyOf(target)} target={target} showDatabase={showDatabase} copy={copy} />
@@ -68,20 +82,36 @@ export function Targets({ targets, showDatabase }: { targets: TargetView[]; show
               ))}
         </ul>
         {width > 0 && rest.length > 0 && (
-          <div
-            // It stops under the pointer, and for the keyboard with the focus.
-            tabIndex={0}
-            role="group"
-            aria-label={t("monitor.olderTargets")}
-            className="ticker shrink-0 overflow-hidden rounded-md motion-reduce:overflow-x-auto"
-          >
+          <div className="flex shrink-0 items-center gap-2">
             <div
-              className="ticker-row flex w-max min-w-full"
-              style={{ animationDuration: `${Math.max(width, rest.length * SMALL) / SPEED}s` }}
+              // It stops under the pointer, or with the focus of the keyboard, and can then be scrolled.
+              tabIndex={0}
+              role="group"
+              aria-label={t("monitor.olderTargets")}
+              className="ticker min-w-0 flex-1 overflow-x-auto rounded-md"
             >
-              {small(false)}
-              {small(true)}
+              <div
+                ref={row}
+                className="ticker-row flex w-max"
+                style={{ animationDuration: `${Math.max(rowWidth, rest.length * SMALL) / SPEED}s` }}
+              >
+                {small(false)}
+                {small(true)}
+              </div>
             </div>
+            <button
+              type="button"
+              aria-pressed={fast}
+              aria-label={t("monitor.faster")}
+              title={t("monitor.faster")}
+              className={`button-quiet h-8 px-2 motion-reduce:hidden ${fast ? "bg-gray-200 dark:bg-gray-600" : ""}`}
+              onClick={() => setFast(!fast)}
+              // Back to its pace once the user looks at the cards.
+              onPointerLeave={() => setFast(false)}
+              onBlur={() => setFast(false)}
+            >
+              <HiFastForward aria-hidden className="h-4 w-4" />
+            </button>
           </div>
         )}
       </div>

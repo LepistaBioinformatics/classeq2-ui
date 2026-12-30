@@ -127,12 +127,12 @@ export class Tree {
 
   /**
    * What is drawn: the clades with records are open and the others closed.
-   * `toggled` are the clades that the user turned.
+   * `chosen` has the clades that the user opened (true) or closed (false).
    */
   view(
     counts: ReadonlyMap<number, number>,
     names: ReadonlyMap<number, { name: string; rank?: string }>,
-    toggled: ReadonlySet<number>,
+    chosen: ReadonlyMap<number, boolean>,
   ): Pick<TreeView, "nodes" | "rows" | "most"> {
     const own = this.ids.map((id) => counts.get(id) ?? 0);
     const under = own.slice();
@@ -145,7 +145,7 @@ export class Tree {
     for (let index = 0; index < this.ids.length; ) {
       const id = this.ids[index];
       const leaf = this.isLeaf(index);
-      const open = !leaf && under[index] > 0 !== toggled.has(id);
+      const open = !leaf && (chosen.get(id) ?? under[index] > 0);
       drawn.set(index, nodes.length);
       nodes.push({
         id,

@@ -46,11 +46,15 @@ test("follows the filter and the clades that the user turned", () => {
   const citri = store.tree('t:"xanthomonas citri"', [])!;
   expect(citri.placed).toBe(184);
   expect(citri.rows).toBeLessThan(store.tree("", [])!.rows);
-  expect(store.tree("", [0])!.nodes).toHaveLength(1);
+  expect(store.tree("", [[0, false]])!.nodes).toHaveLength(1);
 
   const { nodes } = citri;
   const closed = nodes.find(({ leaf, span }) => !leaf && !span)!;
-  expect(store.tree('t:"xanthomonas citri"', [closed.id])!.nodes.length).toBeGreaterThan(nodes.length);
+  expect(store.tree('t:"xanthomonas citri"', [[closed.id, true]])!.nodes.length).toBeGreaterThan(nodes.length);
+
+  // A closed clade stays closed when the filter leaves it without records.
+  const oryzae = store.tree('t:"xanthomonas oryzae"', [[82, false]])!;
+  expect(oryzae.nodes.find(({ id }) => id === 82)?.span).toBeUndefined();
 
   const busiest = nodes.toSorted((a, b) => b.own - a.own)[0];
   expect(store.summary(`clade:${busiest.id}`).matched).toBe(busiest.own);

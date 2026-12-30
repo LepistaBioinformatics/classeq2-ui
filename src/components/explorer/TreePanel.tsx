@@ -24,12 +24,12 @@ interface Props {
   /** Address of a tree, for a result that comes with one. */
   address?: string;
   /** The clades that the user opened or closed. */
-  toggled: number[];
-  onToggle: (clade: number) => void;
+  chosen: [clade: number, open: boolean][];
+  onChoose: (clade: number, open: boolean) => void;
   onRecords: (clade: number) => void;
 }
 
-export function TreePanel({ ask, openTree, filter, address, toggled, onToggle, onRecords }: Props) {
+export function TreePanel({ ask, openTree, filter, address, chosen, onChoose, onRecords }: Props) {
   const { t } = useI18n();
   const [opened, setOpened] = useState(0);
   const [failure, setFailure] = useState<{ why: Failure; name: string }>();
@@ -45,7 +45,7 @@ export function TreePanel({ ask, openTree, filter, address, toggled, onToggle, o
 
   useEffect(() => {
     let current = true;
-    void ask("tree", filter, toggled).then((answer) => {
+    void ask("tree", filter, chosen).then((answer) => {
       if (!current) return;
       setView(answer ?? null);
       if (!answer && address && opened === 0) void open({ kind: "url", url: address }, address);
@@ -53,7 +53,7 @@ export function TreePanel({ ask, openTree, filter, address, toggled, onToggle, o
     return () => {
       current = false;
     };
-  }, [ask, filter, toggled, opened, address]);
+  }, [ask, filter, chosen, opened, address]);
 
   const choose = (label: string, className: string) => (
     <label className={`${className} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-300`}>
@@ -107,7 +107,7 @@ export function TreePanel({ ask, openTree, filter, address, toggled, onToggle, o
         </label>
         <span>{choose(t("tree.another"), "button-quiet")}</span>
       </div>
-      <Drawing view={view} byLength={byLength} onToggle={onToggle} onRecords={onRecords} />
+      <Drawing view={view} byLength={byLength} onChoose={onChoose} onRecords={onRecords} />
     </div>
   );
 }
@@ -116,11 +116,11 @@ interface DrawingProps {
   view: TreeView;
   /** Draws the branches in their lengths, and else every level at the same distance. */
   byLength: boolean;
-  onToggle: (clade: number) => void;
+  onChoose: (clade: number, open: boolean) => void;
   onRecords: (clade: number) => void;
 }
 
-function Drawing({ view, byLength, onToggle, onRecords }: DrawingProps) {
+function Drawing({ view, byLength, onChoose, onRecords }: DrawingProps) {
   const { t, number } = useI18n();
   const { nodes, rows, most } = view;
   const box = useRef<HTMLDivElement>(null);
@@ -228,7 +228,7 @@ function Drawing({ view, byLength, onToggle, onRecords }: DrawingProps) {
                   aria-expanded={open}
                   aria-label={`${node.name ?? ""} ${t("details.clade", { clade: String(node.id) })}`.trim()}
                   className="cursor-pointer"
-                  {...press(() => onToggle(node.id))}
+                  {...press(() => onChoose(node.id, !open))}
                 >
                   <circle cx={x} cy={y} r={11} fill="transparent" />
                   {open ? (

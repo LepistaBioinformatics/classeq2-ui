@@ -85,12 +85,14 @@ are below it, with a chart of each target: the buttons at the foot go there, and
 **The targets.** The last one that was found is the first, and those that were not
 found come after. When there are more than the row takes, the others go by in small
 cards under it, so that the older ones stay in sight. The row stops under the
-pointer.
+pointer, and can then be scrolled. The button at its end makes it go faster, until the
+pointer leaves the button.
 
 **The charts of the targets.** The watcher does not tell the reads of a target in
 each file, so the monitor counts them in the records of `placed/`. A target has no
 chart when its count does not match that of the watcher, for example after files of
-`placed/` were deleted. In a high window the charts are in the cards too.
+`placed/` were deleted, or when it is given by the number of a clade that has no
+annotation, which the records do not name. In a high window the charts are in the cards too.
 
 The columns of All files and of Clades found sort with a click on their heads. In
 All files, the number of placed reads opens those records in the explorer. The

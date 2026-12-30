@@ -285,6 +285,25 @@ test("draws the reads on the tree of the database, and goes to the records of a 
   await expect(citri).toHaveAttribute("aria-expanded", "false");
 });
 
+for (const locale of ["en-US", "pt-BR"]) {
+  test.describe(`on a small screen in ${locale}`, () => {
+    test.use({ locale, viewport: { width: 390, height: 800 } });
+
+    test("fits the width in every view", async ({ page }) => {
+      await open(page, fixture("xan-gyrb.jsonl"));
+      const views = page.getByTestId("filter").getByRole("group").getByRole("button");
+      await expect(views).toHaveCount(5);
+      for (const view of await views.all()) {
+        await view.click();
+        await expect(view).toHaveAttribute("aria-pressed", "true");
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+        const { x, width } = (await view.boundingBox())!;
+        expect(x + width).toBeLessThanOrEqual(390);
+      }
+    });
+  });
+}
+
 test("opens the example with its tree", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Open an example" }).click();

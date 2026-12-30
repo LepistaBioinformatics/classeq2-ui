@@ -114,6 +114,9 @@ input[role="combobox"]:focus-visible {
 .ticker-row {
   animation: ticker linear infinite;
 }
+.ticker {
+  scrollbar-width: none;
+}
 .ticker:is(:hover, :focus-visible) .ticker-row {
   animation-play-state: paused;
 }

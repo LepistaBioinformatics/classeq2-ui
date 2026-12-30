@@ -169,44 +169,36 @@ function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
             </p>
           )}
 
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-            <div className="flex min-h-0 flex-col gap-4">
-              <Section title={t("monitor.targets")} empty={targets.length === 0 && t("monitor.noTargets")} className="max-h-[62%] shrink-0">
-                <ul className="grid min-h-0 grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 overflow-auto">
-                  {ordered.map((target) => (
-                    <Target
-                      key={targets.indexOf(target)}
-                      target={target}
-                      showDatabase={several}
-                    />
-                  ))}
-                </ul>
-              </Section>
-              <Section title={t("monitor.clades")} empty={clades.length === 0 && t("monitor.noClades")} className="flex-1">
-                <Clades clades={clades} several={several} />
-              </Section>
-            </div>
-
-            <div className="flex min-h-0 flex-col gap-4">
-              <Section title={t("monitor.notices")} empty={notices.length === 0 && t("monitor.noNotices")} className="max-h-1/2 shrink-0">
-                <ol className="panel min-h-0 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="notices">
-                  {[...notices].reverse().map((notice, index) => (
-                    <li key={index} className="px-3 py-2 text-sm">
-                      <p className="font-medium wrap-anywhere">
-                        {t("monitor.notice", { target: notice.target, reads: notice.reads, file: notice.file })}
-                      </p>
-                      <p className="muted text-xs">
-                        <time dateTime={notice.time}>{dateTime(notice.time)}</time>
-                        {several && `, ${notice.database}`}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              </Section>
-              <Section title={t("monitor.latestFiles")} empty={files.length === 0 && t("monitor.noFiles")} className="flex-1">
-                <LatestFiles files={files} databases={config.databases.map(({ name }) => name)} />
-              </Section>
-            </div>
+          {/* The boxes keep their places, whatever they hold, and scroll inside. */}
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] grid-rows-[minmax(10rem,1fr)_minmax(0,2fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <Section fill title={t("monitor.targets")} empty={targets.length === 0 && t("monitor.noTargets")}>
+              <ul className="panel grid min-h-0 flex-1 auto-rows-[minmax(max-content,1fr)] grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2 overflow-auto p-2">
+                {ordered.map((target) => (
+                  <Target key={targets.indexOf(target)} target={target} showDatabase={several} />
+                ))}
+              </ul>
+            </Section>
+            <Section fill title={t("monitor.notices")} empty={notices.length === 0 && t("monitor.noNotices")}>
+              <ol className="panel min-h-0 flex-1 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="notices">
+                {[...notices].reverse().map((notice, index) => (
+                  <li key={index} className="px-3 py-2 text-sm">
+                    <p className="font-medium wrap-anywhere">
+                      {t("monitor.notice", { target: notice.target, reads: notice.reads, file: notice.file })}
+                    </p>
+                    <p className="muted text-xs">
+                      <time dateTime={notice.time}>{dateTime(notice.time)}</time>
+                      {several && `, ${notice.database}`}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </Section>
+            <Section fill title={t("monitor.clades")} empty={clades.length === 0 && t("monitor.noClades")}>
+              <Clades clades={clades} several={several} />
+            </Section>
+            <Section fill title={t("monitor.latestFiles")} empty={files.length === 0 && t("monitor.noFiles")}>
+              <LatestFiles files={files} databases={config.databases.map(({ name }) => name)} />
+            </Section>
           </div>
         </div>
 
@@ -357,16 +349,16 @@ function Status({ view, bridge, take, onClose }: Pick<DashboardProps, "view" | "
 interface SectionProps {
   title: string;
   empty: string | false;
-  className?: string;
+  /** Takes the height of its place, also when it is empty. */
+  fill?: boolean;
   children: ReactNode;
 }
 
-/** The title stays and the content scrolls, when the height is limited. */
-function Section({ title, empty, className = "", children }: SectionProps) {
+function Section({ title, empty, fill = false, children }: SectionProps) {
   return (
-    <section className={`flex min-h-0 flex-col ${className}`}>
+    <section className="flex min-h-0 flex-col">
       <h2 className="mb-1.5 text-sm font-semibold">{title}</h2>
-      {empty ? <p className="muted text-sm">{empty}</p> : children}
+      {empty ? <p className={`muted text-sm ${fill ? "panel flex-1 px-3 py-2" : ""}`}>{empty}</p> : children}
     </section>
   );
 }
@@ -377,8 +369,11 @@ function Target({ target, showDatabase }: { target: TargetView; showDatabase: bo
   const about = [rank, showDatabase && database].filter(Boolean).join(", ");
 
   return (
-    <li className="panel flex flex-col gap-1.5 px-3 py-2.5" data-testid="target">
-      <h3 className="truncate text-sm font-medium" title={label}>
+    <li
+      className="flex flex-col justify-center gap-1.5 tall:gap-3 rounded-lg bg-canvas px-4 py-2.5 dark:bg-canvas-dark"
+      data-testid="target"
+    >
+      <h3 className="shrink-0 truncate text-sm font-medium tall:text-lg" title={label}>
         {label}
         {about && <span className="muted ml-2 text-xs font-normal">{about}</span>}
       </h3>
@@ -388,11 +383,11 @@ function Target({ target, showDatabase }: { target: TargetView; showDatabase: bo
         <>
           <p className="muted text-sm tabular-nums">
             {rich("monitor.reads", {
-              reads: <strong className="text-3xl font-bold text-ink dark:text-white">{number(reads)}</strong>,
+              reads: <strong className="text-3xl font-bold text-ink tall:text-5xl dark:text-white">{number(reads)}</strong>,
               minReads: number(minReads),
             })}
           </p>
-          <span aria-hidden className="h-2 overflow-hidden rounded-[3px] bg-gray-100 dark:bg-gray-700">
+          <span aria-hidden className="h-2 shrink-0 overflow-hidden rounded-[3px] bg-gray-100 tall:h-3 dark:bg-gray-700">
             <span
               className="block h-full"
               style={{
@@ -421,7 +416,7 @@ const LATEST = 30;
 function LatestFiles({ files, databases }: { files: FileView[]; databases: string[] }) {
   const { t, dateTime } = useI18n();
   return (
-    <ol className="panel min-h-0 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="latest">
+    <ol className="panel min-h-0 flex-1 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="latest">
       {files
         .slice(-LATEST)
         .reverse()
@@ -456,7 +451,7 @@ function Clades({ clades, several }: { clades: CladeView[]; several: boolean }) 
   return (
     <Table
       testId="clades"
-      className="min-h-0"
+      className="min-h-0 flex-1"
       head={[
         t("monitor.name"),
         t("monitor.rank"),

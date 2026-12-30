@@ -208,7 +208,7 @@ export const en = {
     targets: "Targets",
     noTargets: "The configuration lists no target.",
     found: "Found {when}",
-    notFound: "Below the number of reads of the notice",
+    notFound: "Below the limit",
     reads: "{reads} of {minReads} reads",
     unknownReads: "The report does not give the reads of this target",
     notices: "Notices",

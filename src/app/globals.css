@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* A window with room for larger numbers in the monitor. */
+@custom-variant tall (@media (min-height: 900px));
 
 /* Neutrals and violet of the Lepista laboratory, as in blutils-ui. */
 @theme {

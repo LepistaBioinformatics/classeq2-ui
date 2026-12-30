@@ -6,6 +6,7 @@ const config: NextConfig = {
   basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "",
   trailingSlash: true,
   agentRules: false,
+  devIndicators: false,
   experimental: { agentUpgrade: false },
   turbopack: { root: __dirname },
 };

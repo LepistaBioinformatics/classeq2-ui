@@ -66,7 +66,8 @@ there after each file
 ([7.4](https://github.com/LepistaBioinformatics/classeq2/blob/main/docs/book/07-watch-a-directory.md#74-what-is-written)), so the
 numbers change when a file ends and not while it is read.
 
-All that is watched is in the first screen. The full list of files and the log
+All that is watched is in the first screen, in four boxes that keep their places
+and scroll inside. The full list of files and the log
 are below it, and an arrow goes back to the top.
 
 | Part | Content | Written by the watcher in |

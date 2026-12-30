@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stands for cls-watcher in the tests: it processes nothing, and answers and ends as the real one.
+[ "$1" = "--version" ] && echo "cls 1.0.1" && exit 0
+[ "$2" = "--help" ] && exit 0
+trap 'echo "{\"timestamp\":\"2026-12-30T17:14:49.8Z\",\"level\":\"INFO\",\"fields\":{\"message\":\"Watch ended\"}}" >&2; exit 0' INT
+for config; do :; done
+if grep -q "nope.cls" "$config"; then
+  printf 'Error: database a\n\nCaused by:\n    No such file or directory\n' >&2
+  exit 1
+fi
+echo '{"timestamp":"2026-12-30T17:14:39.8Z","level":"INFO","fields":{"message":"Watching for files of reads"}}' >&2
+while :; do sleep 0.1; done

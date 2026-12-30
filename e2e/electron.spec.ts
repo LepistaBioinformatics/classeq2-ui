@@ -1,5 +1,5 @@
 import { _electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -11,6 +11,7 @@ const at = (...parts: string[]) => path.join(root, ...parts);
 
 async function start(...args: string[]): Promise<Page> {
   app = await _electron.launch({
+    env: { ...process.env, HOME: root, PATH: `${at("bin")}:/usr/bin:/bin` } as Record<string, string>,
     args: ["--ozone-platform=headless", "--no-sandbox", `--user-data-dir=${at("user")}`, ".", ...args],
   });
   // The notifications of the desktop are recorded in place of being shown.
@@ -52,6 +53,7 @@ test("follows a run from before the first file, and opens its records", async ()
   for (const name of ["placed", "report.tsv", "files.tsv", "notices.jsonl", "state.json"]) {
     renameSync(at("later", name), at("output", name));
   }
+  utimesSync(at("output/state.json"), new Date(), new Date());
   const citri = page.getByTestId("target").first();
   await expect(citri).toContainText("184 of 160 reads", { timeout: 5000 });
   await expect(citri).toContainText("Found");
@@ -94,6 +96,93 @@ test("names what is wrong in a configuration, and keeps the ones that opened", a
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: at("detect.yaml") }).click();
   await expect(page.getByTestId("target")).toHaveCount(3);
+});
+
+const addWatcher = () => {
+  mkdirSync(at("bin"));
+  cpSync("tests/fixtures/cls-watcher", at("bin/cls-watcher"));
+  chmodSync(at("bin/cls-watcher"), 0o755);
+};
+/** Answers the question of the window, with the index of the button, and records it. */
+const answer = (response: number) =>
+  app.evaluate(({ dialog }, index) => {
+    dialog.showMessageBox = (async (_window: unknown, options: { message: string }) => {
+      ((globalThis as any).asked ??= []).push(options.message);
+      return { response: index, checkboxChecked: false };
+    }) as unknown as typeof dialog.showMessageBox;
+  }, response);
+const closeWindow = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+
+test("warns when the watcher is not installed, and finds it once it is", async () => {
+  const page = await start("--config", at("detect.yaml"));
+  await expect(page.getByTestId("watcher")).toContainText("cls-watcher was not found");
+  await expect(page.getByRole("alert").first()).toContainText("cargo install classeq-watcher");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+
+  addWatcher();
+  await expect(page.getByTestId("watcher")).toContainText("Watcher stopped", { timeout: 5000 });
+});
+
+test("starts the watcher, asks at closing, and finds it again", async () => {
+  addWatcher();
+  let page = await start("--config", at("detect.yaml"));
+  const watcher = () => page.getByTestId("watcher");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(watcher()).toContainText("Watcher running");
+  await expect(page.getByTestId("log")).toContainText("INFO Watching for files of reads", { timeout: 5000 });
+
+  await answer(2);
+  await closeWindow();
+  await expect.poll(() => app.evaluate(() => (globalThis as any).asked)).toEqual(["The watcher is running"]);
+  await expect(watcher()).toContainText("Watcher running");
+  await answer(0);
+  const left = app.waitForEvent("close");
+  await closeWindow();
+  await left;
+
+  page = await start("--config", at("detect.yaml"));
+  await expect(watcher()).toContainText("Watcher running");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Restart" }).click();
+  await expect(page.getByRole("button", { name: "Restart" })).toBeEnabled({ timeout: 8000 });
+  await expect(watcher()).toContainText("Watcher running");
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(watcher()).toContainText("Watcher stopped", { timeout: 5000 });
+});
+
+test("shows why the watcher could not go on", async () => {
+  addWatcher();
+  const text = readFileSync(at("detect.yaml"), "utf8");
+  writeFileSync(at("detect.yaml"), text.replace("database: xan-gyrb.cls", "database: nope.cls"));
+  const page = await start("--config", at("detect.yaml"));
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByRole("alert").first()).toContainText("No such file or directory", { timeout: 5000 });
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+});
+
+test("fits what is watched in the window, and goes back to it", async () => {
+  const page = await start("--config", at("detect.yaml"));
+  for (const [width, height] of [
+    [1920, 1000],
+    [1280, 800],
+    [900, 600],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const box = await page.getByTestId("overview").boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(height + 1);
+    for (const part of ["target", "clades", "notices", "latest"]) {
+      await expect(page.getByTestId(part).first()).toBeInViewport({ ratio: 0.5 });
+    }
+  }
+  const top = page.getByRole("button", { name: "Back to the top" });
+  await expect(top).toHaveCount(0);
+  await page.getByRole("button", { name: "All files" }).click();
+  await expect(page.getByTestId("files")).toBeInViewport();
+  await page.getByRole("button", { name: "Log of the watcher" }).click();
+  await expect(page.getByText("The log is shown for a watcher started here")).toBeInViewport();
+  await top.click();
+  await expect(top).toHaveCount(0);
+  await expect(page.getByTestId("watcher")).toBeInViewport();
 });
 
 test("gives the page no way to the disk", async () => {

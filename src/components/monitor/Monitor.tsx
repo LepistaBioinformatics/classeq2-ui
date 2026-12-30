@@ -1,12 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { HiCheckCircle } from "react-icons/hi";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { HiArrowDown, HiArrowUp, HiCheckCircle, HiPlay, HiRefresh, HiSearch, HiStop } from "react-icons/hi";
+import type { IconType } from "react-icons";
 import { useI18n } from "@/i18n";
 import { NAMES, nextSort, type Sort } from "@/lib/sort";
 import { SortHeader } from "../SortHeader";
-import type { DesktopBridge, FileView, MonitorSnapshot, OpenResult, TargetView } from "@/lib/detect/types";
+import type {
+  CladeView,
+  DesktopBridge,
+  FileView,
+  MonitorView,
+  OpenResult,
+  TargetView,
+  WatcherState,
+} from "@/lib/detect/types";
 
 const RELEASES = "https://github.com/LepistaBioinformatics/classeq2-ui/releases";
 const COMMAND = <code className="text-[0.9em]">cls-watcher detect</code>;
@@ -45,7 +54,7 @@ function WebOnly() {
 
 function Desktop({ bridge }: { bridge: DesktopBridge }) {
   const { t, rich } = useI18n();
-  const [snapshot, setSnapshot] = useState<MonitorSnapshot>();
+  const [snapshot, setSnapshot] = useState<MonitorView>();
   const [error, setError] = useState<string>();
   const [recent, setRecent] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
@@ -112,175 +121,304 @@ function Desktop({ bridge }: { bridge: DesktopBridge }) {
 
   return (
     <Dashboard
-      snapshot={snapshot}
+      view={snapshot}
+      bridge={bridge}
       alert={alert}
-      onChangeBase={async () => take(await bridge.chooseBase())}
+      take={take}
       onClose={close}
     />
   );
 }
 
 interface DashboardProps {
-  snapshot: MonitorSnapshot;
+  view: MonitorView;
+  bridge: DesktopBridge;
   alert: ReactNode;
-  onChangeBase: () => void;
+  take: (result: OpenResult | null) => void;
   onClose: () => void;
 }
 
-function Dashboard({ snapshot, alert, onChangeBase, onClose }: DashboardProps) {
+function Dashboard({ view, bridge, alert, take, onClose }: DashboardProps) {
   const { t, dateTime } = useI18n();
-  const { config, phase, problem, targets, notices, files, clades } = snapshot;
-  const lastFile = files.at(-1);
+  const { config, phase, problem, targets, notices, files, clades, watcher } = view;
   const several = config.databases.length > 1;
+  const scroller = useRef<HTMLDivElement>(null);
+  const allFiles = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  const below = (label: string, place: RefObject<HTMLDivElement | null>) => (
+    <button
+      type="button"
+      className="button-quiet"
+      onClick={() => place.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+    >
+      <HiArrowDown aria-hidden className="h-4 w-4" />
+      {label}
+    </button>
+  );
+  // Found first; each part keeps the order of the configuration, so that the cards do not move with each file.
+  const ordered = [...targets.filter(({ notice }) => notice), ...targets.filter(({ notice }) => !notice)];
 
   return (
-    <div className="flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-10">
-        <header className="flex flex-wrap items-start gap-x-6 gap-y-2">
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={scroller}
+        data-testid="monitor"
+        className="h-full overflow-auto px-4 sm:px-6"
+        onScroll={({ currentTarget }) => setAway(currentTarget.scrollTop > 100)}
+      >
+        {/* All that is watched, in the height of the window. */}
+        <div className="flex h-full min-h-[31rem] flex-col gap-3 pb-2" data-testid="overview">
+          <Status view={view} bridge={bridge} take={take} onClose={onClose} />
+          {alert}
+          {problem && (
+            <p role="alert" className="text-sm wrap-anywhere text-red-700 dark:text-red-400">
+              {t("monitor.problem", { problem })}
+            </p>
+          )}
+          {phase !== "following" && (
+            <p role="status" className="muted text-sm wrap-anywhere">
+              {t(`monitor.${phase}`, { output: config.output })}
+            </p>
+          )}
+
+          {/* The boxes keep their places, whatever they hold, and scroll inside. */}
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] grid-rows-[minmax(11.25rem,1fr)_minmax(0,2fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <Section fill title={t("monitor.targets")} empty={targets.length === 0 && t("monitor.noTargets")}>
+              <ul className="panel flex min-h-0 flex-1 gap-2 overflow-auto p-2" data-testid="targets">
+                {ordered.map((target) => (
+                  <Target key={targets.indexOf(target)} target={target} showDatabase={several} />
+                ))}
+              </ul>
+            </Section>
+            <Section fill title={t("monitor.notices")} empty={notices.length === 0 && t("monitor.noNotices")}>
+              <ol className="panel min-h-0 flex-1 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="notices">
+                {[...notices].reverse().map((notice, index) => (
+                  <li key={index} className="px-3 py-2 text-sm">
+                    <p className="font-medium wrap-anywhere">
+                      {t("monitor.notice", { target: notice.target, reads: notice.reads, file: notice.file })}
+                    </p>
+                    <p className="muted text-xs">
+                      <time dateTime={notice.time}>{dateTime(notice.time)}</time>
+                      {several && `, ${notice.database}`}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </Section>
+            <Section fill title={t("monitor.clades")} empty={clades.length === 0 && t("monitor.noClades")}>
+              <Clades clades={clades} several={several} />
+            </Section>
+            <Section fill title={t("monitor.latestFiles")} empty={files.length === 0 && t("monitor.noFiles")}>
+              <LatestFiles files={files} databases={config.databases.map(({ name }) => name)} />
+            </Section>
+          </div>
+          <nav aria-label={t("monitor.below")} className="flex justify-center gap-2">
+            {below(t("monitor.files"), allFiles)}
+            {below(t("monitor.watcher.log"), log)}
+          </nav>
+        </div>
+
+        <div className="flex flex-col gap-6 border-t border-gray-200 py-6 dark:border-gray-700">
+          <div ref={allFiles}>
+            <Section title={t("monitor.files")} empty={files.length === 0 && t("monitor.noFiles")}>
+              <Files files={files} databases={config.databases.map(({ name }) => name)} />
+            </Section>
+          </div>
+          <div ref={log}>
+            <Section title={t("monitor.watcher.log")} empty={watcher.log.length === 0 && t("monitor.watcher.noLog")}>
+              <pre className="panel max-h-96 overflow-auto p-4 text-xs whitespace-pre-wrap" data-testid="log">
+                {watcher.log.join("\n")}
+              </pre>
+            </Section>
+          </div>
+        </div>
+      </div>
+
+      {away && (
+        <button
+          type="button"
+          aria-label={t("monitor.top")}
+          title={t("monitor.top")}
+          onClick={() => scroller.current?.scrollTo({ top: 0, behavior: "smooth" })}
+          className="button absolute right-8 bottom-6 h-11 w-11 rounded-full p-0 shadow-lg"
+        >
+          <HiArrowUp aria-hidden className="h-5 w-5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+const STATE_COLOURS: Record<WatcherState, string> = {
+  running: "var(--found)",
+  stopping: "var(--series-4)",
+  stopped: "var(--series-other)",
+  failed: "var(--series-8)",
+  missing: "var(--series-8)",
+};
+
+function Status({ view, bridge, take, onClose }: Pick<DashboardProps, "view" | "bridge" | "take" | "onClose">) {
+  const { t, rich, number, dateTime } = useI18n();
+  const { config, files, watcher } = view;
+  const [busy, setBusy] = useState(false);
+  const errors = files.filter(({ error }) => error).length;
+  const lastFile = files.at(-1);
+
+  const ask = async (request: () => Promise<OpenResult | null>) => {
+    setBusy(true);
+    try {
+      take(await request());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stopped = watcher.state === "stopped" || watcher.state === "failed";
+  const mine = watcher.state === "running" && watcher.own;
+  const elsewhere = watcher.state === "running" && !watcher.own;
+  const control = (label: string, Icon: IconType, enabled: boolean, request: () => Promise<OpenResult | null>) => (
+    <button
+      type="button"
+      className="button px-3 py-1.5"
+      disabled={busy || !enabled}
+      title={elsewhere ? t("monitor.watcher.elsewhere") : undefined}
+      onClick={() => ask(request)}
+    >
+      <Icon aria-hidden className="h-4 w-4" />
+      {label}
+    </button>
+  );
+  const total = (label: string, value: string, alarm = false) => (
+    <div className="panel flex flex-1 flex-col justify-center px-4 py-2">
+      <dt className="muted text-xs whitespace-nowrap">{label}</dt>
+      <dd
+        className={`text-xl font-semibold whitespace-nowrap tabular-nums ${alarm ? "text-red-700 dark:text-red-400" : ""}`}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+
+  return (
+    <header className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-3">
+        <section className="panel flex min-w-64 flex-[2] items-center gap-3 px-4 py-2.5">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-semibold" title={config.path}>
+            <h1 className="truncate text-sm font-semibold" title={config.path}>
               {config.path}
             </h1>
-            <p className="muted text-sm wrap-anywhere">
+            <p className="muted text-xs wrap-anywhere">
               {t("monitor.watched", { pattern: config.pattern, directory: config.directory })}
             </p>
             {config.hasRelativePaths && (
-              <p className="muted text-sm wrap-anywhere">
+              <p className="muted text-xs wrap-anywhere">
                 {t("monitor.relative", { base: config.base })}{" "}
-                <button type="button" className="cursor-pointer underline underline-offset-2" onClick={onChangeBase}>
+                <button
+                  type="button"
+                  className="cursor-pointer underline underline-offset-2"
+                  onClick={() => ask(bridge.chooseBase)}
+                >
                   {t("monitor.changeBase")}
                 </button>
               </p>
             )}
           </div>
-          <div className="flex items-center gap-4 text-sm">
-            {lastFile && <span>{t("monitor.lastFile", { when: dateTime(lastFile.finished) })}</span>}
-            <button type="button" className="button-quiet" onClick={onClose}>
-              {t("monitor.close")}
-            </button>
+          <button type="button" className="button-quiet" onClick={onClose}>
+            {t("monitor.close")}
+          </button>
+        </section>
+
+        <section className="panel flex flex-col justify-center xl:order-last gap-2 px-4 py-2.5" data-testid="watcher">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <span
+              aria-hidden
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${watcher.state === "running" ? "motion-safe:animate-pulse" : ""}`}
+              style={{ background: STATE_COLOURS[watcher.state] }}
+            />
+            {t(`monitor.watcher.${watcher.state}`)}
+            {elsewhere && <span className="muted text-xs font-normal">{t("monitor.watcher.outside")}</span>}
+          </h2>
+          <div className="flex gap-2">
+            {control(t("monitor.watcher.start"), HiPlay, stopped && watcher.program !== undefined, bridge.startWatcher)}
+            {control(t("monitor.watcher.stop"), HiStop, mine, bridge.stopWatcher)}
+            {control(t("monitor.watcher.restart"), HiRefresh, mine, bridge.restartWatcher)}
+            {watcher.state === "missing" &&
+              control(t("monitor.watcher.choose"), HiSearch, true, bridge.chooseWatcher)}
           </div>
-        </header>
+        </section>
 
-        {alert}
-        {problem && (
-          <p role="alert" className="text-sm wrap-anywhere text-red-700 dark:text-red-400">
-            {t("monitor.problem", { problem })}
-          </p>
-        )}
-        {phase !== "following" && (
-          <p role="status" className="panel px-4 py-3 text-sm wrap-anywhere">
-            {t(`monitor.${phase}`, { output: config.output })}
-          </p>
-        )}
-
-        <Section title={t("monitor.targets")} empty={targets.length === 0 && t("monitor.noTargets")}>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {targets.map((target, index) => (
-              <Target key={index} target={target} showDatabase={several} />
-            ))}
-          </ul>
-        </Section>
-
-        <Section title={t("monitor.notices")} empty={notices.length === 0 && t("monitor.noNotices")}>
-          <ol className="panel divide-y divide-gray-100 dark:divide-gray-800" data-testid="notices">
-            {[...notices].reverse().map((notice, index) => (
-              <li key={index} className="flex flex-wrap items-baseline gap-x-4 px-4 py-2.5 text-sm">
-                <time className="muted tabular-nums" dateTime={notice.time}>
-                  {dateTime(notice.time)}
-                </time>
-                <span className="font-medium wrap-anywhere">
-                  {t("monitor.notice", { target: notice.target, reads: notice.reads, file: notice.file })}
-                </span>
-                <span className="muted">
-                  {t("monitor.noticeContext", {
-                    database: notice.database,
-                    files: notice.filesProcessed,
-                    reads: notice.readsProcessed,
-                  })}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        <Section title={t("monitor.files")} empty={files.length === 0 && t("monitor.noFiles")}>
-          <Files files={files} databases={config.databases.map(({ name }) => name)} />
-        </Section>
-
-        <Section title={t("monitor.clades")} empty={clades.length === 0 && t("monitor.noClades")}>
-          <Table
-            testId="clades"
-            head={[
-              t("monitor.name"),
-              t("monitor.rank"),
-              ...(several ? [t("monitor.database")] : []),
-              t("monitor.firstFile"),
-              t("monitor.inFiles"),
-              t("monitor.fileReads"),
-            ]}
-            numbers={2}
-            rows={[...clades]
-              .sort((a, b) => b.reads - a.reads)
-              .map((clade) => ({
-                key: `${clade.database}/${clade.clade}`,
-                values: [
-                  clade.name,
-                  clade.rank,
-                  ...(several ? [clade.database] : []),
-                  clade.firstFile,
-                  clade.files,
-                  clade.reads,
-                ],
-                cells: [
-                  <>
-                    {clade.name}
-                    {clade.target && (
-                      <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 text-xs text-brand-900">
-                        {t("monitor.target")}
-                      </span>
-                    )}
-                  </>,
-                  clade.rank,
-                  ...(several ? [clade.database] : []),
-                  clade.firstFile,
-                  clade.files,
-                  clade.reads,
-                ],
-              }))}
-          />
-        </Section>
+        <dl className="flex basis-full gap-3 xl:flex-[3]" data-testid="totals">
+          {total(t("monitor.totals.files"), number(files.length))}
+          {total(t("monitor.totals.reads"), number(files.reduce((sum, { reads }) => sum + reads, 0)))}
+          {total(t("monitor.totals.errors"), number(errors), errors > 0)}
+          {total(t("monitor.totals.last"), lastFile ? dateTime(lastFile.finished) : t("monitor.totals.none"))}
+        </dl>
       </div>
-    </div>
+
+      {watcher.state === "missing" && (
+        <p role="alert" className="text-sm">
+          {rich("monitor.watcher.missingHelp", {
+            command: <code className="text-[0.9em]">cargo install classeq-watcher</code>,
+          })}
+        </p>
+      )}
+      {watcher.outdated && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {t("monitor.watcher.outdated", { version: watcher.version ?? "" })}
+        </p>
+      )}
+      {watcher.state === "failed" && (
+        <pre role="alert" className="max-h-24 overflow-auto text-xs whitespace-pre-wrap text-red-700 dark:text-red-400">
+          {watcher.error}
+        </pre>
+      )}
+    </header>
   );
 }
 
-function Section({ title, empty, children }: { title: string; empty: string | false; children: ReactNode }) {
+interface SectionProps {
+  title: string;
+  empty: string | false;
+  /** Takes the height of its place, also when it is empty. */
+  fill?: boolean;
+  children: ReactNode;
+}
+
+function Section({ title, empty, fill = false, children }: SectionProps) {
   return (
-    <section>
-      <h2 className="mb-2 font-semibold">{title}</h2>
-      {empty ? <p className="muted text-sm">{empty}</p> : children}
+    <section className="flex min-h-0 flex-col">
+      <h2 className="mb-1.5 text-sm font-semibold">{title}</h2>
+      {empty ? <p className={`muted text-sm ${fill ? "panel flex-1 px-3 py-2" : ""}`}>{empty}</p> : children}
     </section>
   );
 }
 
 function Target({ target, showDatabase }: { target: TargetView; showDatabase: boolean }) {
-  const { t, dateTime } = useI18n();
+  const { t, rich, number, dateTime } = useI18n();
   const { label, rank, database, reads, minReads, notice } = target;
+  const about = [rank, showDatabase && database].filter(Boolean).join(", ");
 
   return (
-    <li className="panel flex flex-col gap-2 p-4" data-testid="target">
-      <div>
-        <h3 className="font-medium">{label}</h3>
-        {(rank || showDatabase) && (
-          <p className="muted text-xs">{[rank, showDatabase && database].filter(Boolean).join(", ")}</p>
-        )}
-      </div>
+    <li
+      className="flex min-h-max w-64 shrink-0 flex-col justify-center gap-1.5 rounded-lg bg-canvas px-4 py-2.5 tall:w-80 tall:gap-3 dark:bg-canvas-dark"
+      data-testid="target"
+    >
+      <h3 className="shrink-0 truncate text-sm font-medium tall:text-lg" title={label}>
+        {label}
+        {about && <span className="muted ml-2 text-xs font-normal">{about}</span>}
+      </h3>
       {reads === undefined ? (
         <p className="muted text-sm">{t("monitor.unknownReads")}</p>
       ) : (
         <>
-          <p className="text-sm tabular-nums">{t("monitor.reads", { reads, minReads })}</p>
-          <span aria-hidden className="h-2 overflow-hidden rounded-[3px] bg-gray-100 dark:bg-gray-700">
+          <p className="muted text-sm tabular-nums">
+            {rich("monitor.reads", {
+              reads: <strong className="text-3xl font-bold text-ink tall:text-5xl dark:text-white">{number(reads)}</strong>,
+              minReads: number(minReads),
+            })}
+          </p>
+          <span aria-hidden className="h-2 shrink-0 overflow-hidden rounded-[3px] bg-gray-100 tall:h-3 dark:bg-gray-700">
             <span
               className="block h-full"
               style={{
@@ -292,14 +430,95 @@ function Target({ target, showDatabase }: { target: TargetView; showDatabase: bo
         </>
       )}
       {notice ? (
-        <p className="flex items-center gap-1.5 text-sm font-medium" style={{ color: "var(--found)" }}>
+        <p className="flex items-center gap-1 text-xs font-medium" style={{ color: "var(--found)" }}>
           <HiCheckCircle aria-hidden className="h-4 w-4 shrink-0" />
           {t("monitor.found", { when: dateTime(notice) })}
         </p>
       ) : (
-        <p className="muted text-sm">{t("monitor.notFound")}</p>
+        <p className="muted text-xs">{t("monitor.notFound")}</p>
       )}
     </li>
+  );
+}
+
+const LATEST = 30;
+
+/** The last files, those with an error marked. The whole list is below. */
+function LatestFiles({ files, databases }: { files: FileView[]; databases: string[] }) {
+  const { t, dateTime } = useI18n();
+  return (
+    <ol className="panel min-h-0 flex-1 divide-y divide-gray-100 overflow-auto dark:divide-gray-800" data-testid="latest">
+      {files
+        .slice(-LATEST)
+        .reverse()
+        .map((file) => (
+          <li key={file.name} className="px-3 py-2 text-sm">
+            <p className="font-medium wrap-anywhere">{file.name}</p>
+            {file.error ? (
+              <p className="line-clamp-2 text-xs wrap-anywhere text-red-700 dark:text-red-400" title={file.error}>
+                {file.error}
+              </p>
+            ) : (
+              <p className="muted text-xs">
+                {[
+                  t("monitor.latestFile", { reads: file.reads }),
+                  ...databases.map((database) =>
+                    databases.length > 1
+                      ? t("monitor.latestPlacedOn", { count: file.placed[database] ?? 0, database })
+                      : t("monitor.latestPlaced", { count: file.placed[database] ?? 0 }),
+                  ),
+                  dateTime(file.finished),
+                ].join(", ")}
+              </p>
+            )}
+          </li>
+        ))}
+    </ol>
+  );
+}
+
+function Clades({ clades, several }: { clades: CladeView[]; several: boolean }) {
+  const { t } = useI18n();
+  return (
+    <Table
+      testId="clades"
+      className="min-h-0 flex-1"
+      head={[
+        t("monitor.name"),
+        t("monitor.rank"),
+        ...(several ? [t("monitor.database")] : []),
+        t("monitor.firstFile"),
+        t("monitor.inFiles"),
+        t("monitor.fileReads"),
+      ]}
+      numbers={2}
+      rows={[...clades]
+        .sort((a, b) => b.reads - a.reads)
+        .map((clade) => {
+          const others = [
+            clade.rank,
+            ...(several ? [clade.database] : []),
+            clade.firstFile,
+            clade.files,
+            clade.reads,
+          ];
+          return {
+            key: `${clade.database}/${clade.clade}`,
+            values: [clade.name, ...others],
+            cells: [
+              <>
+                {clade.name}
+                {clade.target && (
+                  <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 text-xs text-brand-900">
+                    {t("monitor.target")}
+                  </span>
+                )}
+              </>,
+              ...others,
+            ],
+          };
+        })}
+    />
   );
 }
 
@@ -346,7 +565,7 @@ function Files({ files, databases }: { files: FileView[]; databases: string[] })
             {file.name}
             {file.error && <span className="block text-xs text-red-700 dark:text-red-400">{file.error}</span>}
           </>,
-          dateTime(file.finished),
+          <span className="whitespace-nowrap">{dateTime(file.finished)}</span>,
           number(file.seconds, { maximumFractionDigits: 2 }),
           file.reads,
           ...databases.map((database) => placed(file, database)),
@@ -358,6 +577,7 @@ function Files({ files, databases }: { files: FileView[]; databases: string[] })
 
 interface TableProps {
   testId: string;
+  className?: string;
   head: string[];
   /** How many of the last columns hold numbers. */
   numbers: number;
@@ -368,7 +588,7 @@ interface TableProps {
 /** Rows drawn at once; a run of many days has thousands of files. */
 const ROWS = 200;
 
-function Table({ testId, head, numbers, rows }: TableProps) {
+function Table({ testId, className = "max-h-96", head, numbers, rows }: TableProps) {
   const { t, number } = useI18n();
   const [limit, setLimit] = useState(ROWS);
   const [sort, setSort] = useState<Sort<number>>();
@@ -383,7 +603,7 @@ function Table({ testId, head, numbers, rows }: TableProps) {
     : rows;
 
   return (
-    <div className="panel max-h-96 overflow-auto" data-testid={testId}>
+    <div className={`panel overflow-auto ${className}`} data-testid={testId}>
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-surface dark:bg-surface-dark">
           <tr>

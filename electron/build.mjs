@@ -1,6 +1,7 @@
+import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
-await build({
+export const options = {
   entryPoints: ["electron/main.ts", "electron/preload.ts"],
   outdir: "dist-electron",
   outExtension: { ".js": ".cjs" },
@@ -9,4 +10,6 @@ await build({
   format: "cjs",
   target: "node22",
   external: ["electron"],
-});
+};
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await build(options);

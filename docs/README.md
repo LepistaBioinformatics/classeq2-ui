@@ -11,7 +11,7 @@ sections of the book that explain what is on the screen.
 - [01. Installation](/docs/book/01-installation.md): the site, the desktop application, running from the source
 - [02. Explore a Result](/docs/book/02-explore-a-result.md): opening a file, the three views, the filter, sorting, the details of a record, links
 - [03. What the Screen Says](/docs/book/03-what-the-screen-says.md): the dots, the labels and the numbers, and where the classeq2 book explains each one
-- [04. Monitor a Detection](/docs/book/04-monitor-a-detection.md): following `cls-watcher detect` from its configuration file
+- [04. Monitor a Detection](/docs/book/04-monitor-a-detection.md): starting and following `cls-watcher detect` from its configuration file
 - [05. Development](/docs/book/05-development.md): the code, the tests and the releases
 
 ## From the classeq2 book to the interface

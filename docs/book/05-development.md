@@ -15,12 +15,23 @@ One Next.js static export serves both the site and the desktop application.
 | `src/lib/results/` | The reader of the output of `cls place`, the store of the records, the filter |
 | `src/components/explorer/`, `src/components/monitor/` | The two parts of the interface |
 | `src/i18n/locales/en.ts` | Every text on the screen. Another language is another file like it |
-| `electron/` | The desktop application. `detect.ts` reads the configuration and the `output` directory of the watcher |
+| `electron/` | The desktop application. `detect.ts` reads the configuration and the `output` directory of the watcher; `watcher.ts` finds, starts and stops it |
 | `tests/fixtures/` | Outputs of classeq2 used by the tests |
 
 The records stay in a web worker, in columns. The page asks it questions (the
 totals, a page of groups, some rows) and never holds all the records, which is
 what keeps it responsive with a million of them.
+
+To see the changes while they are made:
+
+```bash
+yarn dev                                    # the explorer, at http://localhost:3000
+yarn dev:electron --config detect.yaml      # the desktop application
+```
+
+The second opens the window on the same development server. A change of the page
+appears in it at once, and a change under `electron/` opens it again. It keeps
+its settings apart from those of the installed application.
 
 ## 5.2 What it takes from classeq2
 

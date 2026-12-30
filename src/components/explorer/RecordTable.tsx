@@ -7,20 +7,20 @@ import { useI18n } from "@/i18n";
 import type { Ask } from "@/lib/results/protocol";
 import type { Row, Selection } from "@/lib/results/store";
 import { PAGE, Pager } from "./Pager";
-import { RecordDetails } from "./RecordDetails";
+import { RecordDrawer } from "./RecordDrawer";
 import { TaxonName } from "./TaxonName";
 
 const CHUNK = 100;
 
 const COLUMNS =
-  "grid grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 px-4 md:grid-cols-[1.25rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_5rem_5rem]";
+  "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1.25rem] gap-x-3 px-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_5rem_5rem_1.25rem]";
 
 /** Give it a `key` of its selection: a new selection starts a new table. */
 export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Selection; total: number }) {
   const { t, number, percent } = useI18n();
   const [page, setPage] = useState(0);
   const [chunks, setChunks] = useState<ReadonlyMap<number, Row[]>>(new Map());
-  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+  const [opened, setOpened] = useState<Row>();
   const asked = useRef(new Set<number>());
   const box = useRef<HTMLDivElement>(null);
 
@@ -54,23 +54,16 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
     box.current?.scrollTo({ top: 0 });
   };
 
-  const toggle = (index: number) =>
-    setOpened((known) => {
-      const next = new Set(known);
-      if (!next.delete(index)) next.add(index);
-      return next;
-    });
-
   return (
     <div className="panel flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className={`${COLUMNS} muted border-b border-gray-200 py-2 text-xs dark:border-gray-700`}>
-        <span />
         <span>{t("columns.query")}</span>
         <span>{t("columns.taxon")}</span>
         <span className="hidden md:block">{t("columns.result")}</span>
         <span className="hidden text-right md:block">{t("columns.clade")}</span>
         <span className="hidden text-right md:block">{t("columns.coverage")}</span>
         <span className="hidden text-right md:block">{t("columns.evidence")}</span>
+        <span />
       </div>
 
       <div ref={box} data-testid="records" className="min-h-0 flex-1 overflow-auto">
@@ -78,26 +71,24 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
           {items.map((item) => {
             const at = start + item.index;
             const row = chunks.get(Math.floor(at / CHUNK))?.[at % CHUNK];
-            const open = row !== undefined && opened.has(row.index);
             return (
               <div
                 key={item.key}
-                data-index={item.index}
-                ref={virtualizer.measureElement}
                 className="absolute inset-x-0 top-0 border-b border-gray-100 dark:border-gray-800"
                 style={{ transform: `translateY(${item.start}px)` }}
               >
                 <button
                   type="button"
                   disabled={!row}
-                  aria-expanded={open}
-                  aria-label={row && t(open ? "details.close" : "details.open", { query: row.query })}
-                  onClick={() => row && toggle(row.index)}
-                  className={`${COLUMNS} h-10 w-full cursor-pointer items-center text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800`}
+                  aria-haspopup="dialog"
+                  aria-label={row && t("details.open", { query: row.query })}
+                  onClick={() => setOpened(row)}
+                  className={`${COLUMNS} h-10 w-full cursor-pointer items-center text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-800 ${
+                    row && row === opened ? "bg-gray-100 dark:bg-gray-700" : ""
+                  }`}
                 >
                   {row && (
                     <>
-                      <HiChevronRight aria-hidden className={`h-4 w-4 text-gray-500 ${open ? "rotate-90" : ""}`} />
                       <span className="truncate" title={row.query}>
                         {row.query}
                       </span>
@@ -112,10 +103,10 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
                       <span className="hidden text-right tabular-nums md:block">
                         {row.scores && number(row.scores.evidence)}
                       </span>
+                      <HiChevronRight aria-hidden className="h-4 w-4 text-gray-500" />
                     </>
                   )}
                 </button>
-                {open && <RecordDetails row={row} />}
               </div>
             );
           })}
@@ -123,6 +114,7 @@ export function RecordTable({ ask, selection, total }: { ask: Ask; selection: Se
       </div>
 
       <Pager page={page} total={total} onTurn={turn} />
+      {opened && <RecordDrawer row={opened} onClosed={() => setOpened(undefined)} />}
     </div>
   );
 }

@@ -24,7 +24,7 @@ async function start(...args: string[]): Promise<Page> {
   const page = await app.firstWindow();
   // Under Playwright, about one start in fifty gives an empty document. Without
   // it, 500 starts of 500 were good.
-  await page.waitForLoadState();
+  await page.waitForURL("app://**");
   if ((await page.locator("script").count()) === 0) await page.reload();
   return page;
 }

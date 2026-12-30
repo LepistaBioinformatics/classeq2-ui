@@ -41,6 +41,8 @@ export function ResultView({ ask, separators, url, update }: Props) {
   // An empty separator, chosen by the user, is kept in the address as "none".
   const separator = url.separator === "none" ? undefined : (url.separator ?? separators[0]);
   const by = view === "table" ? undefined : view;
+  // An open group shows its records, so the switch tells "Records".
+  const onScreen: View = group === undefined ? view : "table";
   const [shown, setShown] = useState<Shown>();
   // The page is that of one list: another filter or view starts at the first.
   const list = JSON.stringify([filter, by, separator]);
@@ -109,10 +111,10 @@ export function ResultView({ ask, separators, url, update }: Props) {
                 <button
                   key={item}
                   type="button"
-                  aria-pressed={view === item}
+                  aria-pressed={onScreen === item}
                   onClick={() => update({ view: item, group: undefined })}
                   className={`cursor-pointer rounded-md px-3 py-1 text-sm ${
-                    view === item
+                    onScreen === item
                       ? "bg-surface font-semibold shadow-sm dark:bg-gray-900"
                       : "muted hover:text-gray-900 dark:hover:text-white"
                   }`}

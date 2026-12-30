@@ -102,7 +102,7 @@ export const en = {
     evidence: "{count} k-mers specific to the last clade entered",
     rival: "{count} of its strongest sibling",
     open: "Show the details of {query}",
-    close: "Hide the details of {query}",
+    close: "Close the details",
   },
   statuses: {
     IdentityFound: "On one sequence",

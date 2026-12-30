@@ -34,6 +34,8 @@ test("opens the example, a group and a record, and goes back", async ({ page }) 
   await page.getByRole("button", { name: "Show the details of reference|Xanthomonas_citri|6" }).click();
   await expect(page.getByText("GCF_002759335.2", { exact: true })).toBeVisible();
   await expect(page.getByText("The descent ended at a leaf of the reference tree.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // The address alone gives the same view.
   await page.reload();
@@ -85,6 +87,56 @@ test("switches the view inside the filter box", async ({ page }) => {
   await box.getByRole("button", { name: "By sample" }).click();
   await expect(box.getByRole("combobox", { name: "Sample name ends at the first" })).toBeVisible();
 });
+
+test("tells in the switch what is on screen", async ({ page }) => {
+  await open(page, fixture("xan-gyrb.jsonl"));
+  const view = (name: string) => page.getByTestId("filter").getByRole("button", { name, exact: true });
+  for (const [from, back] of [
+    ["By taxon", "All taxa"],
+    ["By sample", "All samples"],
+  ]) {
+    await view(from).click();
+    await expect(view(from)).toHaveAttribute("aria-pressed", "true");
+    await groups(page).first().click();
+    await expect(page.getByTestId("records")).toBeVisible();
+    await expect(view("Records")).toHaveAttribute("aria-pressed", "true");
+    await expect(view(from)).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: back }).click();
+    await expect(view(from)).toHaveAttribute("aria-pressed", "true");
+  }
+});
+
+for (const [width, reduced] of [
+  [1600, false],
+  [390, false],
+  [1600, true],
+] as const) {
+  test(`opens a record at the side, ${width} px${reduced ? ", without movement" : ""}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
+    await open(page, fixture("xan-gyrb.jsonl"));
+    await page.getByTestId("filter").getByRole("button", { name: "Records" }).click();
+    const name = "reference|Xanthomonas_citri|6";
+    const row = page.getByRole("button", { name: `Show the details of ${name}`, exact: true });
+    await row.click();
+
+    const drawer = page.getByRole("dialog", { name });
+    await drawer.evaluate((element) => Promise.all(element.getAnimations().map(({ finished }) => finished)));
+    const box = (await drawer.boundingBox())!;
+    const content = (await drawer.getByRole("definition").last().boundingBox())!;
+    expect(box.x + box.width).toBeCloseTo(width, 0);
+    if (width === 390) expect(box.width).toBe(390);
+    else {
+      expect(box.width).toBeGreaterThan(width / 2);
+      expect(content.x + content.width - box.x).toBeLessThanOrEqual(width / 2);
+    }
+
+    if (width === 390) await drawer.getByRole("button", { name: "Close the details" }).click();
+    else await page.mouse.click(100, 400);
+    await expect(drawer).toHaveCount(0);
+    await expect(row).toBeFocused();
+  });
+}
 
 test("shows the count of each status", async ({ page }) => {
   await open(page, fixture("no-evidence-rule.jsonl"));

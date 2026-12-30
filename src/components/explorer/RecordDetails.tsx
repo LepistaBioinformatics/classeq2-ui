@@ -14,7 +14,7 @@ export function RecordDetails({ row }: { row: Row }) {
   );
 
   return (
-    <dl className="grid gap-x-10 gap-y-4 px-4 pt-1 pb-4 text-sm md:grid-cols-2">
+    <dl className="grid gap-x-10 gap-y-4 text-sm @xl:grid-cols-2">
       <div className="flex flex-col gap-4">
         {item(
           t("columns.result"),

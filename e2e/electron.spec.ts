@@ -9,9 +9,11 @@ let root: string;
 let app: ElectronApplication;
 const at = (...parts: string[]) => path.join(root, ...parts);
 
+let language = "en";
+
 async function start(...args: string[]): Promise<Page> {
   app = await _electron.launch({
-    env: { ...process.env, HOME: root, PATH: `${at("bin")}:/usr/bin:/bin` } as Record<string, string>,
+    env: { ...process.env, HOME: root, PATH: `${at("bin")}:/usr/bin:/bin`, LANGUAGE: language } as Record<string, string>,
     args: ["--ozone-platform=headless", "--no-sandbox", `--user-data-dir=${at("user")}`, ".", ...args],
   });
   // The notifications of the desktop are recorded in place of being shown.
@@ -32,6 +34,7 @@ async function start(...args: string[]): Promise<Page> {
 const shown = () => app.evaluate(() => (globalThis as any).shown as string[]);
 
 test.beforeEach(() => {
+  language = "en";
   root = mkdtempSync(path.join(tmpdir(), "classeq-ui-e2e-"));
   cpSync("tests/fixtures/detect", root, { recursive: true });
 });
@@ -44,7 +47,7 @@ test("follows a run from before the first file, and opens its records", async ()
   renameSync(at("output"), at("later"));
   const page = await start("--config", at("detect.yaml"));
   await expect(page.getByRole("status")).toContainText("The output directory does not exist");
-  await expect(page.getByTestId("target")).toHaveCount(3);
+  await expect(page.getByTestId(/^(older-)?target$/)).toHaveCount(3);
 
   mkdirSync(at("output"));
   await expect(page.getByRole("status")).toContainText("Waiting for the first file");
@@ -95,7 +98,7 @@ test("names what is wrong in a configuration, and keeps the ones that opened", a
   page = await start("--config", at("detect.yaml"));
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: at("detect.yaml") }).click();
-  await expect(page.getByTestId("target")).toHaveCount(3);
+  await expect(page.getByTestId(/^(older-)?target$/)).toHaveCount(3);
 });
 
 const addWatcher = () => {
@@ -187,7 +190,7 @@ test("fits what is watched in the window, and goes back to it", async () => {
 
 test("gives the page no way to the disk", async () => {
   const page = await start("--config", at("detect.yaml"));
-  await expect(page.getByTestId("target")).toHaveCount(3);
+  await expect(page.getByTestId(/^(older-)?target$/)).toHaveCount(3);
   const status = (address: string) =>
     page.evaluate(
       (url) =>
@@ -206,4 +209,103 @@ test("gives the page no way to the disk", async () => {
   expect(await page.evaluate((file) => window.classeq!.open(file), at("annotations.yaml"))).toMatchObject({
     ok: false,
   });
+});
+
+test("counts the reads of the targets by file", async () => {
+  const page = await start("--config", at("detect.yaml"));
+  await expect(page.getByRole("img", { name: /^Xanthomonas citri: 184 reads/ }).last()).toBeAttached({ timeout: 5000 });
+  await page.getByRole("button", { name: "Targets by file" }).click();
+  await expect(page.getByTestId("target-charts")).toBeInViewport();
+});
+
+test("speaks the language of the computer, or the one that was chosen", async () => {
+  language = "pt_BR";
+  const page = await start("--config", at("detect.yaml"));
+  await expect(page.getByTestId("target").first()).toContainText("184 de 160 leituras");
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  await page.getByLabel("Idioma").selectOption("es");
+  await expect(page.getByTestId("target").first()).toContainText("184 de 160 lecturas");
+  await page.reload();
+  await expect(page.getByTestId("target").first()).toContainText("184 de 160 lecturas");
+});
+
+test("saves the counts of a result as TSV", async () => {
+  const page = await start();
+  await page.getByRole("link", { name: "Explorer" }).click();
+  await page.getByTestId("file").setInputFiles("tests/fixtures/xan-gyrb.jsonl");
+  const saved = app.evaluate(
+    ({ session }, file) =>
+      new Promise<string>((resolve) =>
+        session.defaultSession.once("will-download", (_event, item) => {
+          item.setSavePath(file);
+          item.once("done", (_done, state) => resolve(`${item.getFilename()} ${state}`));
+        }),
+      ),
+    at("saved.tsv"),
+  );
+  await page.getByRole("button", { name: "Export TSV" }).click();
+  expect(await saved).toBe("xan-gyrb.taxon.tsv completed");
+  expect(readFileSync(at("saved.tsv"), "utf8")).toContain("Xanthomonas citri\tspecies\t346\t184");
+});
+
+test("shows the target found last first, and the older ones going by below", async () => {
+  const state = JSON.parse(readFileSync(at("output/state.json"), "utf8"));
+  const [notice] = state.notices;
+  // Five more targets by clade; the last three are found, one after the other.
+  const more = [70, 1, 2, 3, 4];
+  writeFileSync(
+    at("detect.yaml"),
+    `${readFileSync(at("detect.yaml"), "utf8").trimEnd()}\n${more.map((clade) => `      - clade: ${clade}\n        minReads: 7`).join("\n")}\n`,
+  );
+  state.notices.push(
+    ...[2, 3, 4].map((clade, index) => ({
+      ...notice,
+      target: `clade ${clade}`,
+      clades: [clade],
+      time: new Date(Date.parse(notice.time) + (index + 1) * 60_000).toISOString(),
+    })),
+  );
+  writeFileSync(at("output/state.json"), JSON.stringify(state));
+
+  const page = await start("--config", at("detect.yaml"));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const large = page.getByTestId("target");
+  await expect(large.first()).toContainText("clade 4");
+  await expect(large.nth(1)).toContainText("clade 3");
+  const older = page.getByTestId("older-targets").getByTestId("older-target");
+  await expect.poll(async () => (await large.count()) + (await older.count())).toBe(8);
+  await expect(page.getByTestId("older-targets")).toContainText("Xanthomonas citri184 / 160");
+
+  for (const [width, height] of [
+    [1920, 1000],
+    [900, 600],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(older.first()).toBeAttached();
+    const panel = page.getByRole("group", { name: "Other targets" });
+    await expect(panel).toBeInViewport({ ratio: 0.95 });
+  }
+
+  // Few cards or many, the row moves by one copy, so that its end meets its start.
+  for (const width of [900, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const jump = () =>
+      page.getByTestId("older-targets").evaluate((copy) => {
+        const row = copy.parentElement!;
+        const next = copy.nextElementSibling as HTMLElement;
+        return Math.abs(row.getBoundingClientRect().width / 2 - (next.offsetLeft - (copy as HTMLElement).offsetLeft));
+      });
+    await expect.poll(jump).toBeLessThan(1);
+  }
+
+  const place = () => page.getByTestId("older-targets").evaluate((row) => row.getBoundingClientRect().x);
+  const before = await place();
+  await expect.poll(place).toBeLessThan(before);
+
+  const rate = () =>
+    page.getByTestId("older-targets").evaluate((copy) => copy.parentElement!.getAnimations()[0].playbackRate);
+  await page.getByRole("button", { name: "Move the row faster" }).click();
+  await expect.poll(rate).toBe(10);
+  await large.first().hover();
+  await expect.poll(rate).toBe(1);
 });

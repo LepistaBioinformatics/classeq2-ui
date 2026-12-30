@@ -9,6 +9,17 @@ export interface TargetView {
   reads?: number;
   /** When the notice was raised. */
   notice?: string;
+  /** The reads of the target after each of the last files; undefined when they could not be counted. */
+  history?: TargetPoint[];
+}
+
+export interface TargetPoint {
+  file: string;
+  finished: string;
+  /** Of this file. */
+  added: number;
+  /** Of all the files up to this one. */
+  reads: number;
 }
 
 export interface NoticeView {
@@ -98,6 +109,10 @@ export type OpenResult = { ok: true; snapshot: MonitorView } | { ok: false; erro
 
 /** The functions that the preload script gives to the page. */
 export interface DesktopBridge {
+  /** The languages of the computer, the preferred one first. */
+  languages: string[];
+  /** For the notifications and the dialogs. */
+  setLanguage: (locale: string) => void;
   current: () => Promise<OpenResult | null>;
   recent: () => Promise<string[]>;
   choose: () => Promise<OpenResult | null>;

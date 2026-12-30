@@ -1,5 +1,7 @@
+import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { parse, type ScalarTag } from "yaml";
 import type {
   CladeView,
@@ -136,15 +138,17 @@ export function readAnnotationsFile(text: string): Tagged[] {
   const items: unknown = parse(text, { customTags: TAGS });
   if (!Array.isArray(items)) return [];
 
-  return items.filter(isPlain).map((item) => {
-    const tags: Plain = Object.assign({}, ...(Array.isArray(item.meta) ? item.meta.filter(isPlain) : []));
-    return {
-      clade: Number(item.clade),
-      name: tags.SciName as string | undefined,
-      rank: tags.Rank as string | undefined,
-      taxid: tags.Taxid === undefined ? undefined : Number(tags.Taxid),
-    };
-  });
+  return items.filter(isPlain).map(toTagged);
+}
+
+function toTagged(item: Plain): Tagged {
+  const tags: Plain = Object.assign({}, ...(Array.isArray(item.meta) ? item.meta.filter(isPlain) : []));
+  return {
+    clade: Number(item.clade),
+    name: tags.SciName as string | undefined,
+    rank: tags.Rank as string | undefined,
+    taxid: tags.Taxid === undefined ? undefined : Number(tags.Taxid),
+  };
 }
 
 interface StateFile {
@@ -174,11 +178,39 @@ export function readReport(text: string): CladeView[] {
     });
 }
 
+const ANNOTATIONS = '"annotations":';
+const PLACEMENT = ',"placement":';
+
+/**
+ * How many records of a file of placed reads are of each target. The records of
+ * a clade repeat its annotations, so each text of them is read once.
+ */
+export async function countTargets(file: string, targets: Target[]): Promise<number[]> {
+  const counts = targets.map(() => 0);
+  const known = new Map<string, number[]>();
+
+  const matches = (annotations: unknown) => {
+    const tagged = (Array.isArray(annotations) ? annotations : []).filter(isPlain).map(toTagged);
+    return targets.flatMap((target, index) => (matchClades(target, tagged).length > 0 ? [index] : []));
+  };
+  const read = (line: string): number[] => {
+    const [start, end] = [line.indexOf(ANNOTATIONS), line.indexOf(PLACEMENT)];
+    const text = line.slice(start + ANNOTATIONS.length, end);
+    if (start === -1 || end < start) return matches(JSON.parse(line).annotations);
+    let found = known.get(text);
+    if (!found) known.set(text, (found = matches(JSON.parse(text))));
+    return found;
+  };
+
+  for await (const line of createInterface({ input: createReadStream(file), crlfDelay: Infinity })) {
+    if (line.trim() !== "") for (const index of read(line)) counts[index] += 1;
+  }
+  return counts;
+}
+
 /** The clades of a target, as the watcher finds them in the annotations. */
 function matchClades(target: Target, annotations: Tagged[]): Tagged[] {
-  if (target.clade !== undefined) {
-    return [annotations.find(({ clade }) => clade === target.clade) ?? { clade: target.clade }];
-  }
+  if (target.clade !== undefined) return annotations.filter(({ clade }) => clade === target.clade);
   if (target.taxid !== undefined) return annotations.filter(({ taxid }) => taxid === target.taxid);
 
   const same = (a: string | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
@@ -194,7 +226,8 @@ function viewTarget(
   state: StateFile | undefined,
   report: CladeView[],
 ): TargetView {
-  const matched = matchClades(target, annotations);
+  const found = matchClades(target, annotations);
+  const matched = found.length === 0 && target.clade !== undefined ? [{ clade: target.clade } as Tagged] : found;
   const ids = new Set(matched.map(({ clade }) => clade));
   const label = matched[0]?.name ?? target.name ?? (target.taxid ? `taxid ${target.taxid}` : `clade ${target.clade}`);
   const view: TargetView = { database, label, rank: target.rank, minReads: target.minReads, reads: 0 };
@@ -218,9 +251,9 @@ function viewTarget(
   const lines = report.filter((line) => line.database === database && line.target && ids.has(line.clade));
   if (lines.length > 0) return { ...view, reads: lines.reduce((total, line) => total + line.reads, 0) };
 
-  const found = [...ids].filter((clade) => counts[clade]);
-  if (found.length > 1 || ids.size === 0) return { ...view, reads: undefined };
-  return { ...view, reads: sum(found) };
+  const counted = [...ids].filter((clade) => counts[clade]);
+  if (counted.length > 1 || ids.size === 0) return { ...view, reads: undefined };
+  return { ...view, reads: sum(counted) };
 }
 
 const signature = async (file: string) => {
@@ -236,12 +269,21 @@ const signature = async (file: string) => {
 /** How many times a set of files that is being written is left for the next poll. */
 const PATIENCE = 3;
 
+/** Files in the chart of a target. */
+const HISTORY = 100;
+/** How long the placed reads are read before the watcher is looked at again. */
+const HISTORY_MS = 1000;
+
 /** Follows the output directory of one configuration. */
 export class Follower {
   private seen?: string;
   private waits = 0;
   private annotations?: Map<string, Tagged[]>;
   private known: Set<string> | undefined;
+  /** The reads of each target of a database, by file. */
+  private counted = new Map<string, number[]>();
+  /** The files that the history on screen goes up to. */
+  private told?: FileView[];
   snapshot: MonitorSnapshot;
 
   constructor(readonly config: DetectConfig) {
@@ -328,6 +370,55 @@ export class Follower {
     return { changed: true, raised: before ? state.notices.filter((notice) => !before.has(keyOf(notice))) : [] };
   }
 
+  /**
+   * Counts the reads of the targets in the last files, which the watcher does
+   * not tell. Gives whether the snapshot changed; what is left is for the next call.
+   */
+  async readHistory(): Promise<boolean> {
+    const { files, targets } = this.snapshot;
+    if (targets.length === 0 || files.length === 0 || files === this.told) return false;
+    const last = files.slice(-HISTORY);
+    const keyOf = (file: FileView, database: string) => `${database}\n${file.name}\n${file.finished}`;
+    const until = Date.now() + HISTORY_MS;
+
+    for (const { name, targets: wanted } of this.config.databases) {
+      if (wanted.length === 0) continue;
+      for (const file of last) {
+        const key = keyOf(file, name);
+        if (this.counted.has(key)) continue;
+        if (Date.now() > until) return false;
+        const placed = this.placedPath(file.name, name);
+        // Without the records, the target has no history: NaN goes to every sum.
+        const counts = placed ? await countTargets(placed, wanted).catch(() => wanted.map(() => NaN)) : wanted.map(() => 0);
+        this.counted.set(key, counts);
+      }
+    }
+    // Another look may have changed it meanwhile.
+    if (files !== this.snapshot.files) return false;
+    this.told = files;
+
+    const keys = new Set(this.config.databases.flatMap(({ name }) => last.map((file) => keyOf(file, name))));
+    for (const key of this.counted.keys()) if (!keys.has(key)) this.counted.delete(key);
+
+    const places = this.config.databases.flatMap(({ name, targets: wanted }) => wanted.map((_, at) => ({ name, at })));
+    this.snapshot = {
+      ...this.snapshot,
+      targets: targets.map((target, index) => {
+        const { name, at } = places[index];
+        const added = last.map((file) => this.counted.get(keyOf(file, name))![at]);
+        let reads = (target.reads ?? NaN) - added.reduce((sum, count) => sum + count, 0);
+        // The sum must be the number of the watcher, from no read before the first file.
+        const fits = files.length > last.length ? reads >= 0 : reads === 0;
+        const history = last.map(({ name: file, finished }, point) => {
+          reads += added[point];
+          return { file, finished, added: added[point], reads };
+        });
+        return { ...target, history: fits ? history : undefined };
+      }),
+    };
+    return true;
+  }
+
   private async targets(state: StateFile | undefined, report: CladeView[]): Promise<TargetView[]> {
     if (!this.annotations) {
       this.annotations = new Map();
@@ -339,9 +430,13 @@ export class Follower {
       }
     }
 
-    return this.config.databases.flatMap(({ name, targets }) =>
-      targets.map((target) => viewTarget(target, name, this.annotations!.get(name) ?? [], state, report)),
-    );
+    // The last history stays until the new files are read.
+    const before = this.snapshot.targets;
+    return this.config.databases
+      .flatMap(({ name, targets }) =>
+        targets.map((target) => viewTarget(target, name, this.annotations!.get(name) ?? [], state, report)),
+      )
+      .map((view, index) => (state && before[index]?.history ? { ...view, history: before[index].history } : view));
   }
 
   /** The placed records of a processed file, or undefined when there are none to show. */

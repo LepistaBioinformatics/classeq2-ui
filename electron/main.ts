@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import type { MonitorView, NoticeView, OpenResult } from "../src/lib/detect/types";
 import { Follower, readConfig, type DetectConfig } from "./detect";
-import { isWatcher, WatcherControl, type Started } from "./watcher";
+import { LOCALES, translator, type MessageKey } from "../src/i18n/messages";
+import { ANOTHER, isWatcher, MISSING, SILENT, WatcherControl, type Started } from "./watcher";
 
 const ORIGIN = "app://classeq";
 /** The address of `next dev`, given by electron/dev.mjs. A packaged application does not look at it. */
@@ -70,6 +71,15 @@ let timer: NodeJS.Timeout | undefined;
 /** The answer to the last request to open, so that a page that loads later sees it. */
 let lastOpen: OpenResult | null = null;
 
+/** In the language of the page, which tells it when it loads and when the user changes it. */
+let { t } = translator("en");
+const ANSWERS: Record<string, MessageKey> = {
+  [MISSING]: "monitor.watcher.missing",
+  [ANOTHER]: "desktop.another",
+  [SILENT]: "desktop.silent",
+};
+const say = (answer: string) => (answer in ANSWERS ? t(ANSWERS[answer]) : answer);
+
 function notify(title: string, body: string) {
   if (!Notification.isSupported()) return;
   const notification = new Notification({ title, body });
@@ -81,17 +91,18 @@ function notify(title: string, body: string) {
 }
 
 const notifyFound = ({ target, reads, database, file }: NoticeView) =>
-  notify(`Target found: ${target}`, `${reads} reads on ${database}, at the file ${file}`);
+  notify(t("desktop.found", { target }), t("desktop.foundText", { reads, database, file }));
 
 /** Looks at the files and at the process, and tells the page what changed. */
 async function look(current: Follower) {
-  const [{ raised }, watcher] = await Promise.all([current.poll(), control.look(current.config)]);
+  const [{ raised }, seen] = await Promise.all([current.poll(), control.look(current.config)]);
   if (follower !== current) return;
 
   const before = lastOpen?.ok ? lastOpen.snapshot : undefined;
+  const watcher = { ...seen, error: seen.error && say(seen.error) };
   const snapshot: MonitorView = { ...current.snapshot, watcher };
   if (watcher.state === "failed" && before && before.watcher.state !== "failed") {
-    notify("The watcher stopped", watcher.error ?? "");
+    notify(t("desktop.ended"), watcher.error ?? "");
   }
   raised.forEach(notifyFound);
 
@@ -103,6 +114,12 @@ async function look(current: Follower) {
 
 async function tick(current: Follower) {
   await look(current);
+  void rest(current);
+}
+
+/** The slow part, for which the first view does not wait. */
+async function rest(current: Follower) {
+  if (await current.readHistory()) await look(current);
   if (follower === current) timer = setTimeout(() => void tick(current), POLL_MS);
 }
 
@@ -135,6 +152,10 @@ async function open(file: string, givenBase?: string): Promise<OpenResult> {
 }
 
 function handleMonitor() {
+  ipcMain.on("app:language", (_event, chosen: unknown) => {
+    const locale = LOCALES.find((known) => known === chosen);
+    if (locale) ({ t } = translator(locale));
+  });
   ipcMain.handle("monitor:current", () => lastOpen);
   ipcMain.handle("monitor:recent", () => readSettings().recent.map((item) => item.path));
   ipcMain.handle("monitor:open", (_event, file: unknown) => {
@@ -145,11 +166,11 @@ function handleMonitor() {
   });
   ipcMain.handle("monitor:choose", async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(window!, {
-      title: "Open a configuration of cls-watcher detect",
+      title: t("desktop.openConfig"),
       properties: ["openFile"],
       filters: [
         { name: "YAML", extensions: ["yaml", "yml"] },
-        { name: "All files", extensions: ["*"] },
+        { name: t("desktop.allFiles"), extensions: ["*"] },
       ],
     });
     return canceled ? null : open(filePaths[0]);
@@ -158,7 +179,7 @@ function handleMonitor() {
     if (!follower) return null;
     const { config } = follower;
     const { canceled, filePaths } = await dialog.showOpenDialog(window!, {
-      title: "Directory in which cls-watcher was started",
+      title: t("desktop.base"),
       defaultPath: config.base,
       properties: ["openDirectory"],
     });
@@ -172,7 +193,7 @@ function handleMonitor() {
     const opened = await open(before.path, before.base);
     if (!opened.ok) return opened;
     const error = await begin(before, follower.config);
-    if (error !== undefined) return { ok: false, error };
+    if (error !== undefined) return { ok: false, error: say(error) };
     if (follower) await look(follower);
     return lastOpen;
   };
@@ -187,11 +208,11 @@ function handleMonitor() {
   ipcMain.handle("monitor:choose-watcher", async () => {
     if (!follower) return null;
     const { canceled, filePaths } = await dialog.showOpenDialog(window!, {
-      title: "Where is cls-watcher?",
+      title: t("desktop.whereWatcher"),
       properties: ["openFile", "showHiddenFiles"],
     });
     if (canceled) return null;
-    if (!(await isWatcher(filePaths[0]))) return { ok: false, error: `This is not cls-watcher: ${filePaths[0]}` };
+    if (!(await isWatcher(filePaths[0]))) return { ok: false, error: t("desktop.notWatcher", { file: filePaths[0] }) };
     control.choose(filePaths[0]);
     changeSettings({ watcher: filePaths[0] });
     await look(follower);
@@ -206,10 +227,9 @@ async function mayClose(): Promise<boolean> {
 
   const { response } = await dialog.showMessageBox(window!, {
     type: "question",
-    message: own.length === 1 ? "The watcher is running" : `${own.length} watchers are running`,
-    detail:
-      "If it stays running, files of reads are still processed and the monitor finds it when it opens again, but no notice is shown meanwhile. If it stops, it goes on from the same point when it is started again.",
-    buttons: ["Leave it running", "Stop it", "Cancel"],
+    message: t("desktop.closing", { count: own.length }),
+    detail: t("desktop.closingText"),
+    buttons: [t("desktop.leave"), t("desktop.stop"), t("desktop.cancel")],
     defaultId: 0,
     cancelId: 2,
   });
@@ -254,6 +274,8 @@ function createWindow(start: string) {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // The packages hold one language of Chromium, so the page alone would always see English.
+      additionalArguments: [`--languages=${app.getPreferredSystemLanguages().join(",")}`],
     },
   });
 

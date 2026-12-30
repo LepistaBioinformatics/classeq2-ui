@@ -6,6 +6,7 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { readConfig } from "./detect";
 import {
+  ANOTHER,
   configOf,
   errorIn,
   findProgram,
@@ -13,6 +14,7 @@ import {
   isOutdated,
   isWatcher,
   readLogLine,
+  SILENT,
   WatcherControl,
   type Started,
 } from "./watcher";
@@ -66,7 +68,7 @@ test("starts one watcher for an output directory, finds it again and stops it", 
   expect(await first.look(config)).toMatchObject({ state: "stopped", version: "1.0.1", outdated: false });
   expect(await first.start(config)).toBeUndefined();
   expect(await first.look(config)).toMatchObject({ state: "running", own: true });
-  expect(await first.start(config)).toMatch(/Another watcher/);
+  expect(await first.start(config)).toBe(ANOTHER);
 
   // The application was closed and opened again.
   const later = control(saved);
@@ -75,7 +77,7 @@ test("starts one watcher for an output directory, finds it again and stops it", 
   const text = readFileSync(config.path, "utf8");
   writeFileSync(config.path, "directory: [");
   expect(await later.look(config)).toMatchObject({ state: "running", own: true });
-  expect(await later.start(config)).toMatch(/Another watcher/);
+  expect(await later.start(config)).toBe(ANOTHER);
   writeFileSync(config.path, text);
   // Nothing of this process stays open in the watcher.
   expect((await readdir(`/proc/${saved[0].pid}/fd`)).filter((fd) => Number(fd) > 2 && Number(fd) !== 10)).toEqual([]);
@@ -89,7 +91,7 @@ test("starts one watcher for an output directory, finds it again and stops it", 
   process.kill(saved[0].pid, "SIGKILL");
   const reopened = control(saved);
   await expect.poll(async () => (await reopened.look(config)).state, { timeout: 5000 }).toBe("failed");
-  expect((await reopened.look(config)).error).toBe("It ended without a message.");
+  expect((await reopened.look(config)).error).toBe(SILENT);
 });
 
 test("starts again after the first one ended", async () => {

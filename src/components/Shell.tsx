@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n";
+import { LanguageSelect } from "./LanguageSelect";
 import { ThemeToggle } from "./ThemeToggle";
 
 const BOOK = "https://github.com/LepistaBioinformatics/classeq2/tree/main/docs";
@@ -38,9 +39,9 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex shrink-0 items-center gap-1 px-4 py-2.5 sm:gap-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold whitespace-nowrap">
+        <Link href="/" aria-label="classeq2 UI" className="flex shrink-0 items-center gap-2.5 text-lg font-semibold whitespace-nowrap">
           <Mark />
-          classeq2 UI
+          <span className="max-sm:hidden">classeq2 UI</span>
         </Link>
         <nav className="flex gap-1 sm:ml-2">
           {page("/", t("shell.explorer"), !onMonitor)}
@@ -51,6 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {outside(BOOK, t("shell.book"))}
           {outside(SOURCE, t("shell.source"))}
           {outside(LAB, t("shell.lab"))}
+          <LanguageSelect />
           <ThemeToggle />
         </div>
       </header>

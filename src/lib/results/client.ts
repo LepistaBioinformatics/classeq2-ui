@@ -1,4 +1,4 @@
-import type { Ask, FromWorker, LoadedReport, LoadFailure, Source, ToWorker } from "./protocol";
+import type { Ask, FromWorker, LoadedReport, LoadFailure, OpenTree, Source, ToWorker } from "./protocol";
 
 export class LoadError extends Error {
   constructor(readonly failure: LoadFailure) {
@@ -30,12 +30,17 @@ export class ResultClient {
     });
   }
 
-  ask: Ask = (question, ...args) =>
-    new Promise((resolve, reject) => {
+  ask: Ask = (question, ...args) => this.request((id) => ({ type: "ask", id, question, args }));
+
+  openTree: OpenTree = (source) => this.request((id) => ({ type: "tree", id, source }));
+
+  private request<T>(message: (id: number) => ToWorker): Promise<T> {
+    return new Promise((resolve, reject) => {
       const id = this.nextId++;
       this.pending.set(id, { resolve, reject });
-      this.send({ type: "ask", id, question, args });
+      this.send(message(id));
     });
+  }
 
   /** Ends the worker, also in the middle of a load, and frees the records. */
   dispose(): void {

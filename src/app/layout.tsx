@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        <I18nProvider locale="en">
+        <I18nProvider>
           <Shell>{children}</Shell>
         </I18nProvider>
       </body>

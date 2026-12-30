@@ -1,6 +1,7 @@
 import { parseResults, ParseError } from "./parse";
 import type { FromWorker, Source, ToWorker } from "./protocol";
 import { ResultStore } from "./store";
+import { TreeError } from "./tree";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const send = (message: FromWorker) => scope.postMessage(message);
@@ -37,9 +38,23 @@ async function load(source: Source) {
   }
 }
 
+async function openTree(id: number, source: Source) {
+  try {
+    const { stream } = await openSource(source);
+    store.openTree(await new Response(stream).text());
+    send({ type: "answer", id, value: undefined });
+  } catch (error) {
+    send({ type: "answer", id, value: error instanceof TreeError ? error.failure : "unreachable" });
+  }
+}
+
 scope.onmessage = ({ data }: MessageEvent<ToWorker>) => {
   if (data.type === "load") {
     void load(data.source);
+    return;
+  }
+  if (data.type === "tree") {
+    void openTree(data.id, data.source);
     return;
   }
   try {

@@ -28,6 +28,7 @@ const PREFIXES = [
   ["rank", "rank:"],
   ["status", "status:"],
   ["reason", "reason:"],
+  ["clade", "clade:"],
   ["cov", "cov>="],
   ["ev", "ev>="],
 ] as const;

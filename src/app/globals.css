@@ -42,6 +42,8 @@
   --series-8: #e34948;
   --series-other: #9a9a94;
   --series-refused: #d2d0dc;
+  /* For a chart of one series, which names no taxon. */
+  --series-single: #7b49a0;
   --found: #0f7a53;
 }
 
@@ -57,6 +59,7 @@
   --series-8: #e66767;
   --series-other: #77776f;
   --series-refused: #45414f;
+  --series-single: #ac7dd6;
   --found: #4cc593;
 }
 
@@ -107,8 +110,26 @@ input[role="combobox"]:focus-visible {
     opacity: 0;
   }
 }
+/* The row holds its content twice, so that the end meets the start. */
+.ticker-row {
+  animation: ticker linear infinite;
+}
+.ticker {
+  scrollbar-width: none;
+}
+.ticker:is(:hover, :focus-visible) .ticker-row {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
 /* Without movement the drawer still fades, so that its opening is noticed. */
 @media (prefers-reduced-motion: reduce) {
+  .ticker-row {
+    animation: none;
+  }
   .drawer {
     animation-name: backdrop-in;
   }

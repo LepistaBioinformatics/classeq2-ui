@@ -1,6 +1,8 @@
 import { NAMES, type Sort } from "../sort";
 import { compare, parseFilter, type FilterToken, type TextKey } from "./filter";
 import { readCode, STATUSES, type Reason } from "./reasons";
+import { Tree, TreeError, type TreeView } from "./tree";
+import { tsv } from "./tsv";
 import type { Annotation, Leaf, Proposal, ResultRecord, Scores, Status } from "./types";
 
 /** The name given to a record: that of its deepest annotated clade. */
@@ -44,6 +46,12 @@ export type Column = (typeof COLUMNS)[number];
 
 export type GroupBy = "taxon" | "sample";
 
+export interface Part {
+  taxon: Taxon;
+  count: number;
+  onLeaf: number;
+}
+
 export interface Group {
   key: string;
   label: string;
@@ -52,7 +60,7 @@ export interface Group {
   /** The taxon of the group, when grouped by taxon. */
   taxon?: Taxon;
   /** The taxa of the group, when grouped by sample, the most common first. */
-  parts?: { taxon: Taxon; count: number }[];
+  parts?: Part[];
 }
 
 /** A part of the groups: with whole names there may be as many as records. */
@@ -171,6 +179,7 @@ export class ResultStore {
   private readonly leaves = new Map<number, Leaf>();
   private readonly lineageKeys = new Map<Annotation[], Map<string, number>>();
 
+  private reference?: { tree: Tree; names: Map<number, { name: string; rank?: string }> };
   private lastMatch?: { filter: string; indexes: Uint32Array };
   private lastGroups?: { key: string; groups: Group[] };
   private lastOrder?: { key: string; indexes: Uint32Array };
@@ -251,6 +260,8 @@ export class ResultStore {
         return onLineage(({ taxon }) => (taxon.kind === "refused") === (token.value === "refused"));
       case "cov":
         return (index) => compare(this.coverage[index], token.op, token.value);
+      case "clade":
+        return (index) => this.cladeIds[index] === token.value;
       case "ev":
         return (index) => compare(this.evidence[index], token.op, token.value);
       default: {
@@ -323,11 +334,16 @@ export class ResultStore {
     };
   }
 
-  /** Groups in decreasing number of records; the refused ones come last. */
-  groups({ filter, by = "taxon", separator, group }: Selection, start: number, end: number): GroupPage {
+  private allGroups({ filter, by = "taxon", separator }: Selection): Group[] {
     const key = JSON.stringify([filter, by, separator]);
     if (this.lastGroups?.key !== key) this.lastGroups = { key, groups: this.group(filter, by, separator) };
-    const { groups } = this.lastGroups;
+    return this.lastGroups.groups;
+  }
+
+  /** Groups in decreasing number of records; the refused ones come last. */
+  groups(selection: Selection, start: number, end: number): GroupPage {
+    const { group } = selection;
+    const groups = this.allGroups(selection);
 
     return {
       total: groups.length,
@@ -337,7 +353,7 @@ export class ResultStore {
   }
 
   private group(filter: string, by: GroupBy, separator: string | undefined): Group[] {
-    const groups = new Map<string, { group: Group; parts: Map<string, { taxon: Taxon; count: number }> }>();
+    const groups = new Map<string, { group: Group; parts: Map<string, Part> }>();
 
     for (const index of this.match(filter)) {
       const key = this.groupKey(index, by, separator);
@@ -354,12 +370,15 @@ export class ResultStore {
       }
 
       entry.group.count += 1;
-      if (this.isLeaf(index)) entry.group.onLeaf += 1;
+      const onLeaf = Number(this.isLeaf(index));
+      entry.group.onLeaf += onLeaf;
 
       if (by === "sample") {
         const part = entry.parts.get(taxon.key);
-        if (part) part.count += 1;
-        else entry.parts.set(taxon.key, { taxon, count: 1 });
+        if (part) {
+          part.count += 1;
+          part.onLeaf += onLeaf;
+        } else entry.parts.set(taxon.key, { taxon, count: 1, onLeaf });
       }
     }
 
@@ -461,6 +480,99 @@ export class ResultStore {
         ? undefined
         : { coverage: this.coverage[index], evidence: this.evidence[index], rival: this.rival[index] },
     };
+  }
+
+  /** The records of a selection, in its order, as a TSV file. */
+  exportRecords(selection: Selection, sort?: Sort<Column>): Blob {
+    const rows = function* (store: ResultStore) {
+      for (const index of sort ? store.order(selection, sort) : store.select(selection)) {
+        const { query, status, reason, message, taxon, clade, scores, leaf, annotations } = store.row(index);
+        const names = new Set(annotations.flatMap(({ name }) => name ?? []));
+        yield [
+          query,
+          status,
+          reason,
+          taxon.kind === "unnamed" ? undefined : taxon.label,
+          taxon.rank,
+          taxon.taxid,
+          clade,
+          leaf?.name,
+          scores?.coverage,
+          scores?.evidence,
+          scores?.rival,
+          [...names].join(" > "),
+          message,
+        ];
+      }
+    };
+    return tsv(
+      "query status reason name rank taxid clade sequence coverage evidence rival lineage message".split(" "),
+      rows(this),
+    );
+  }
+
+  /** The counts per taxon, or per sample and taxon, as a TSV file. The shares are of the whole or of the sample. */
+  exportGroups(selection: Selection): Blob {
+    const groups = this.allGroups(selection);
+    const line = ({ taxon, count, onLeaf }: Part, total: number) => [
+      taxon.kind === "unnamed" ? `unnamed clade ${taxon.label}` : taxon.label,
+      taxon.rank,
+      taxon.taxid,
+      count,
+      count / total,
+      onLeaf,
+    ];
+    const head = ["name", "rank", "taxid", "reads", "share", "identity_found"];
+
+    if (selection.by === "sample") {
+      return tsv(
+        ["sample", ...head],
+        groups.flatMap(({ label, count, parts }) => parts!.map((part) => [label, ...line(part, count)])),
+      );
+    }
+    const total = groups.reduce((sum, { count }) => sum + count, 0);
+    return tsv(
+      head,
+      groups.map(({ taxon, count, onLeaf }) => line({ taxon: taxon!, count, onLeaf }, total)),
+    );
+  }
+
+  /** Keeps the tree of the database, once the placements were found in it. */
+  openTree(text: string): void {
+    const tree = new Tree(text);
+    const names = new Map<number, { name: string; rank?: string }>();
+    for (const { annotations } of this.lineages.values) {
+      for (const { clade, name, rank } of annotations) if (name !== undefined) names.set(clade, { name, rank });
+    }
+
+    for (let index = 0; index < this.size; index += 1) {
+      const clade = this.cladeIds[index];
+      const annotated = this.lineages.values[this.lineageIds[index]].annotations.map((annotation) => annotation.clade);
+      const fits =
+        clade === -1
+          ? (this.proposals.get(index) ?? []).every((proposal) => tree.at.has(proposal.clade))
+          : tree.holds(clade, annotated, this.isLeaf(index) ? (this.leaves.get(clade) ?? { id: clade }) : undefined);
+      if (!fits) throw new TreeError("other-database");
+    }
+    this.reference = { tree, names };
+  }
+
+  /** The tree with the matching records; undefined before one was opened. */
+  tree(filter: string, chosen: [clade: number, open: boolean][]): TreeView | undefined {
+    if (!this.reference) return undefined;
+    const counts = new Map<number, number>();
+    let [placed, tied, refused] = [0, 0, 0];
+
+    for (const index of this.match(filter)) {
+      const clade = this.cladeIds[index];
+      if (clade !== -1) {
+        placed += 1;
+        counts.set(clade, (counts.get(clade) ?? 0) + 1);
+      } else if (this.taxonAt(index).kind === "refused") refused += 1;
+      else tied += 1;
+    }
+    const { tree, names } = this.reference;
+    return { ...tree.view(counts, names, new Map(chosen)), placed, tied, refused };
   }
 
   /** Values to offer after a key of the filter, among the records that match it now. */

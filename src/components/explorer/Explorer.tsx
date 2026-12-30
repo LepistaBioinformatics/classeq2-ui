@@ -11,6 +11,7 @@ import { Loader, type LoadStatus } from "./Loader";
 import { ResultView } from "./ResultView";
 
 const EXAMPLE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/examples/xan-gyrb.jsonl`;
+const EXAMPLE_TREE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/examples/xan-gyrb.tree.json`;
 
 interface Loaded {
   client: ResultClient;
@@ -100,6 +101,7 @@ export function Explorer() {
       separator: undefined,
       sort: undefined,
       path: undefined,
+      tree: undefined,
       refused: undefined,
     });
   };
@@ -109,10 +111,10 @@ export function Explorer() {
       <Loader
         status={status}
         onCancel={reset}
-        onExample={() => update({ path: EXAMPLE })}
+        onExample={() => update({ path: EXAMPLE, tree: EXAMPLE_TREE })}
         onFile={(file) => {
           openedPath.current = undefined;
-          update({ path: undefined, refused: undefined });
+          update({ path: undefined, tree: undefined, refused: undefined });
           void load({ kind: "file", file }, file.name);
         }}
       />
@@ -143,7 +145,15 @@ export function Explorer() {
           {t("results.skipped", { count: loaded.report.skipped, line: String(loaded.report.firstSkippedLine) })}
         </p>
       )}
-      <ResultView ask={loaded.client.ask} separators={loaded.report.separators} url={url} update={update} />
+      <ResultView
+        ask={loaded.client.ask}
+        openTree={loaded.client.openTree}
+        treeAddress={url.tree && readAddress(url.tree)}
+        name={loaded.name.replace(/(\.placed)?\.(jsonl?|ya?ml)$/i, "")}
+        separators={loaded.report.separators}
+        url={url}
+        update={update}
+      />
     </div>
   );
 }

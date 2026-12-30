@@ -1,7 +1,13 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { DesktopBridge, MonitorView } from "../src/lib/detect/types";
 
+/** Given by main.ts as an argument of the page, so that it is known at once. */
+const LANGUAGES = "--languages=";
+const languages = process.argv.find((argument) => argument.startsWith(LANGUAGES))?.slice(LANGUAGES.length) ?? "";
+
 const bridge: DesktopBridge = {
+  languages: languages.split(","),
+  setLanguage: (locale) => ipcRenderer.send("app:language", locale),
   current: () => ipcRenderer.invoke("monitor:current"),
   recent: () => ipcRenderer.invoke("monitor:recent"),
   choose: () => ipcRenderer.invoke("monitor:choose"),

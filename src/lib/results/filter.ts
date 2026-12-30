@@ -8,6 +8,7 @@ export type Operator = ">=" | "<=" | ">" | "<";
 export type FilterToken =
   | { kind: "text"; value: string }
   | { kind: TextKey; value: string }
+  | { kind: "clade"; value: number }
   | { kind: Metric; op: Operator; value: number }
   | { kind: "is"; value: "placed" | "refused" };
 
@@ -35,6 +36,7 @@ function parseItem(item: string): FilterToken | undefined {
     const key = item.slice(0, colon).toLowerCase();
     const value = unquote(item.slice(colon + 1));
 
+    if (key === "clade" && /^\d+$/.test(value)) return { kind: "clade", value: Number(value) };
     if (key === "is" && (value === "placed" || value === "refused")) return { kind: "is", value };
     if ((TEXT_KEYS as readonly string[]).includes(key)) {
       return value ? { kind: key as TextKey, value } : undefined;
@@ -61,6 +63,8 @@ export function serializeToken(token: FilterToken): string {
     case "cov":
     case "ev":
       return `${token.kind}${token.op}${token.value}`;
+    case "clade":
+      return `clade:${token.value}`;
     default:
       return `${token.kind}:${quote(token.value)}`;
   }

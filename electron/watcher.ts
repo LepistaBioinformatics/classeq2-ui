@@ -11,6 +11,10 @@ import { readConfig, type DetectConfig } from "./detect";
 /** Finds, starts and stops `cls-watcher detect`. Processes are read from /proc: the application is made for Linux. */
 
 const NAME = "cls-watcher";
+/** Answers that the application writes in the language of the reader. */
+export const MISSING = "missing";
+export const ANOTHER = "another";
+export const SILENT = "silent";
 /** Earlier versions leave out the reads placed on a leaf. */
 const FIRST_GOOD = [1, 0, 1];
 /** The last line of a watcher that was asked to stop. */
@@ -219,7 +223,7 @@ export class WatcherControl {
 
     // Told by the log, since the watcher may have ended while this application was closed.
     if (mine && !this.stopping.has(mine.pid) && !log.some((line) => line.includes(CLEAN_END))) {
-      return { ...about, state: "failed", own: false, error: errorIn(log) ?? "It ended without a message." };
+      return { ...about, state: "failed", own: false, error: errorIn(log) ?? SILENT };
     }
     return { ...about, state: program ? "stopped" : "missing", own: false };
   }
@@ -227,9 +231,9 @@ export class WatcherControl {
   /** Gives why it was not started, if it was not. */
   async start(config: DetectConfig): Promise<string | undefined> {
     const program = await this.findProgram();
-    if (!program) return `${NAME} was not found`;
+    if (!program) return MISSING;
     const own = (await this.own()).some((item) => item.output === config.output);
-    if (own || (await findRunning(config.output)).length > 0) return "Another watcher already writes in this output directory";
+    if (own || (await findRunning(config.output)).length > 0) return ANOTHER;
 
     await mkdir(this.logs, { recursive: true });
     const log = path.join(this.logs, `${createHash("sha256").update(config.output).digest("hex").slice(0, 16)}.jsonl`);
@@ -253,11 +257,10 @@ export class WatcherControl {
     this.stopping.delete(pid);
     child.unref();
 
-    const started = await startOf(pid);
-    if (started) {
-      this.started = [...(await this.own()).filter((item) => item.output !== output), { pid, started, output, log }];
-      await this.save(this.started);
-    }
+    // One that ended already has no start left to read, and is kept for its log: no process has this start.
+    const started = (await startOf(pid)) ?? "ended";
+    this.started = [...(await this.own()).filter((item) => item.output !== output), { pid, started, output, log }];
+    await this.save(this.started);
 
     // Until the shell became the watcher, or ended.
     for (let tries = 0; tries < 40 && child.exitCode === null; tries += 1) {

@@ -69,17 +69,30 @@ numbers change when a file ends and not while it is read.
 
 All that is watched is in the first screen, in four boxes that keep their places
 and scroll inside. The full list of files and the log
-are below it: two buttons at the foot go there, and an arrow comes back.
+are below it, with a chart of each target: the buttons at the foot go there, and an arrow comes back.
 
 | Part | Content | Written by the watcher in |
 |---|---|---|
 | The boxes at the top | The configuration, the files, the reads, the files with an error, and the controls of the watcher | `state.json` |
-| Targets | The reads of each target against its `minReads`, and when it was found. Those found come first | `state.json`, `report.tsv` |
+| Targets | The reads of each target against its `minReads`, and when it was found | `state.json`, `report.tsv` |
+| Targets by file | The reads of each target after each of the last 100 files, and its limit | `state.json`, `placed/` |
 | Notices | The target, its reads, and the file that took it over the limit | `state.json` |
 | Latest files | The last 30, with their errors | `state.json` |
 | All files | All of them: the reads, the time taken, the error if there was one, and the reads placed on each database | `state.json` |
 | Clades found | Every named clade with reads, targets or not | `report.tsv` |
 | Log of the watcher | Its last lines, when it was started here | The standard error |
+
+**The targets.** The last one that was found is the first, and those that were not
+found come after. When there are more than the row takes, the others go by in small
+cards under it, so that the older ones stay in sight. The row stops under the
+pointer, and can then be scrolled. The button at its end makes it go faster, until the
+pointer leaves the button.
+
+**The charts of the targets.** The watcher does not tell the reads of a target in
+each file, so the monitor counts them in the records of `placed/`. A target has no
+chart when its count does not match that of the watcher, for example after files of
+`placed/` were deleted, or when it is given by the number of a clade that has no
+annotation, which the records do not name. In a high window the charts are in the cards too.
 
 The columns of All files and of Clades found sort with a click on their heads. In
 All files, the number of placed reads opens those records in the explorer. The
@@ -122,4 +135,4 @@ was opened are only listed.
 
 [◀️ Prev | What the Screen Says](/docs/book/03-what-the-screen-says.md)
 
-[▶️ Next | Development](/docs/book/05-development.md)
+[▶️ Next | Prepare Your Data](/docs/book/05-prepare-your-data.md)

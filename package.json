@@ -11,6 +11,7 @@
   "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "next dev",
+    "dev:electron": "node electron/dev.mjs",
     "build": "next build",
     "build:pages": "NEXT_PUBLIC_BASE_PATH=/classeq2-ui next build",
     "build:electron": "next build && node electron/build.mjs",

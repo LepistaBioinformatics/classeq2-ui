@@ -8,6 +8,9 @@ import type { NoticeView, OpenResult } from "../src/lib/detect/types";
 import { Follower, readConfig } from "./detect";
 
 const ORIGIN = "app://classeq";
+/** The address of `next dev`, given by electron/dev.mjs. A packaged application does not look at it. */
+const DEV = app.isPackaged ? undefined : process.env.CLASSEQ_DEV;
+if (DEV) app.setPath("userData", `${app.getPath("userData")}-dev`);
 const SITE = path.join(__dirname, "..", "out");
 const POLL_MS = 2000;
 const RECENT_MAX = 8;
@@ -25,7 +28,7 @@ const POLICY = [
 ].join("; ");
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
 interface Settings {
@@ -149,7 +152,8 @@ async function serve(request: Request): Promise<Response> {
   if (url.pathname === "/placed") {
     const placed = follower?.placedPath(url.searchParams.get("file") ?? "", url.searchParams.get("database") ?? "");
     if (!placed) return missing();
-    return net.fetch(pathToFileURL(placed).href).catch(missing);
+    const records = await net.fetch(pathToFileURL(placed).href).catch(missing);
+    return DEV ? new Response(records.body, { headers: { "Access-Control-Allow-Origin": DEV } }) : records;
   }
 
   let file = path.join(SITE, decodeURIComponent(url.pathname));
@@ -187,12 +191,12 @@ function createWindow(start: string) {
     return { action: "deny" };
   });
   window.webContents.on("will-navigate", (event, url) => {
-    if (url.startsWith(`${ORIGIN}/`)) return;
+    if (url.startsWith(`${DEV ?? ORIGIN}/`)) return;
     event.preventDefault();
     external(url);
   });
   window.on("closed", () => (window = undefined));
-  void window.loadURL(`${ORIGIN}${start}`);
+  void window.loadURL(`${DEV ?? ORIGIN}${start}`);
 }
 
 function readArguments() {
